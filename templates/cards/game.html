@@ -1,0 +1,74 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f3ed">
+  <title>SNCY Cards — Salle {{ room_code }}</title>
+  <link rel="stylesheet" href="{% static 'cards/game.css' %}">
+  <script src="{% static 'cards/game.js' %}" defer></script>
+</head>
+<body class="game-page" data-room="{{ room_code }}">
+  <header class="game-header">
+    <a class="brand-lockup" href="{% url 'home' %}"><span class="brand-mark">S</span><span>SNCY <b>CARDS</b></span></a>
+    <div class="room-chip">SALLE <strong>{{ room_code }}</strong><button id="copy-code" class="copy-button" aria-label="Copier le code">Copier</button></div>
+    <div id="connection" class="connection"><i></i><span>Connexion…</span></div>
+  </header>
+  <main class="table-shell">
+    <div id="notice" class="notice" role="status" aria-live="polite"></div>
+    <section id="lobby" class="lobby-panel" hidden>
+      <p class="eyebrow">SALLE D'ATTENTE</p>
+      <h1>Les joueurs arrivent.</h1>
+      <p>Partagez ce code pour inviter jusqu'à 7 amis.</p>
+      <div id="lobby-players" class="lobby-players"></div>
+      <button id="start-game" class="button button-primary" hidden>Lancer la partie <span aria-hidden="true">↗</span></button>
+      <p id="lobby-hint" class="muted"></p>
+    </section>
+    <section id="game" class="game-table" hidden>
+      <div class="table-topline">
+        <div><p class="eyebrow">MANCHE EN COURS</p><p id="turn-label" class="turn-label"></p></div>
+        <div class="score-pill">OBJECTIF <strong>500</strong></div>
+      </div>
+      <div id="opponents" class="opponents"></div>
+      <div class="play-area">
+        <div class="pile">
+          <span class="pile-caption">PIOCHE <b id="draw-count">0</b></span>
+          <button id="draw-pile" class="deck-back" aria-label="Piocher une carte"><span>SNCY</span></button>
+        </div>
+        <div class="active-card-wrap">
+          <span class="pile-caption">AU SOMMET</span>
+          <div id="top-card" class="playing-card" aria-label="Carte visible"></div>
+          <div id="current-color" class="current-color"></div>
+        </div>
+      </div>
+      <div class="hand-heading"><span>VOTRE MAIN <b id="hand-count">0</b></span><label id="uno-control" class="uno-check" hidden><input id="declare-uno" type="checkbox"> SNCY !</label></div>
+      <div id="hand" class="hand" aria-label="Votre main"></div>
+      <div class="controls">
+        <button id="draw-button" class="button button-outline" hidden>Piocher une carte</button>
+        <button id="pass-button" class="button button-dark" hidden>Passer</button>
+        <button id="challenge-button" class="button button-outline" hidden>Contester le +4</button>
+        <button id="accept-button" class="button button-dark" hidden>Accepter le +4</button>
+        <button id="call-uno" class="button button-alert" hidden>Signaler SNCY !</button>
+        <button id="new-round" class="button button-primary" hidden>Manche suivante</button>
+      </div>
+      <section id="round-result" class="round-result" hidden>
+        <p class="eyebrow">FIN DE MANCHE</p><h2 id="winner-line"></h2>
+        <div id="scores" class="scores"></div>
+      </section>
+      <aside class="history-panel"><span class="eyebrow">DERNIERS COUPS</span><ul id="history"></ul></aside>
+    </section>
+  </main>
+  <dialog id="color-dialog" class="color-dialog">
+    <form method="dialog">
+      <p class="eyebrow">À VOUS DE CHOISIR</p><h2>Quelle couleur ?</h2>
+      <div class="color-options">
+        <button data-color="red" class="color-choice card-red" type="button">Rouge</button>
+        <button data-color="yellow" class="color-choice card-yellow" type="button">Jaune</button>
+        <button data-color="green" class="color-choice card-green" type="button">Vert</button>
+        <button data-color="blue" class="color-choice card-blue" type="button">Bleu</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
