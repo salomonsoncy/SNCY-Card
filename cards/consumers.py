@@ -16,6 +16,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         except ValueError:
             await self.close(code=4404)
             return
+        room_manager.prepare_ai_turn(room)
         self.group_name = f"room_{room.code}"
         await self.channel_layer.group_add(self.group_name, self.channel_name)
         room_manager.reconnect(self.code, self.player_id)
@@ -25,6 +26,10 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
 
     async def disconnect(self, close_code):
         if hasattr(self, "group_name"):
+            room, _ = room_manager.get_for_player(self.code, self.player_id)
+            if room.is_ai_game:
+                room.ai_turn_pending = False
+                room.ai_turn_id = None
             room_manager.mark_disconnected(self.code, self.player_id)
             await self.channel_layer.group_discard(self.group_name, self.channel_name)
             asyncio.create_task(self._expire_disconnected_player())
@@ -34,7 +39,21 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             room, player_index = room_manager.get_for_player(self.code, self.player_id)
             action = content.get("action")
             game = room.game
-            if action == "start":
+            if action == "continue_ai":
+                if (
+                    not room.is_ai_game
+                    or not room.ai_turn_pending
+                    or content.get("turn_id") != room.ai_turn_id
+                    or self.player_id != room.host_id
+                ):
+                    raise ValueError("Le tour de l'IA n'est pas prêt.")
+                room.ai_turn_pending = False
+                room.ai_turn_id = None
+                self._play_ai_turn(room)
+                room_manager.prepare_ai_turn(room)
+            elif room.ai_turn_pending:
+                raise ValueError("Attendez la fin du tour de l'IA.")
+            elif action == "start":
                 room_manager.start(room, self.player_id)
             elif game is None:
                 raise ValueError("La partie n'a pas encore commencé.")
@@ -55,10 +74,11 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                     raise ValueError("Seul l'hôte peut lancer la manche suivante.")
                 game.new_round()
                 room.deal_animation_seen.clear()
+                room_manager.prepare_ai_turn(room)
             else:
                 raise ValueError("Action inconnue.")
-            if room.is_ai_game and room.game:
-                await self._play_ai_turns(room)
+            if action != "continue_ai" and room.is_ai_game and room.game:
+                room_manager.prepare_ai_turn(room)
             await self.channel_layer.group_send(self.group_name, {"type": "state.refresh"})
         except (ValueError, KeyError, TypeError) as exc:
             await self.send_json({"type": "error", "message": str(exc)})
@@ -74,31 +94,25 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             await self.send_json({"type": "error", "message": "Votre connexion à la salle a expiré."})
             await self.close(code=4404)
 
-    async def _play_ai_turns(self, room):
+    def _play_ai_turn(self, room):
         game = room.game
-        while game and not game.round_over and room.players[game.current].is_ai:
-            await asyncio.sleep(0.35)
-            player = game.current
-            if game.challenge:
-                if random.random() < 0.3:
-                    game.challenge_wild4(player)
-                else:
-                    game.accept_wild4(player)
-                continue
+        if not game or game.round_over or not room.players[game.current].is_ai:
+            return
+        player = game.current
+        if game.challenge:
+            if random.random() < 0.3:
+                game.challenge_wild4(player)
+            else:
+                game.accept_wild4(player)
+            return
+        card, color = choose_ai_move(game, player)
+        if card is None:
+            card = game.draw(player)
             if game.draw_offer:
-                card = game.draw_offer
                 color = game._choose_color(player) if card.kind in ("wild", "wild4", "shuffle") else None
                 game.play(player, card.id, color, declare_uno=len(game.hands[player]) == 2)
-                continue
-            card, color = choose_ai_move(game, player)
-            if card is None:
-                game.draw(player)
-                if game.draw_offer:
-                    card = game.draw_offer
-                    color = game._choose_color(player) if card.kind in ("wild", "wild4", "shuffle") else None
-                    game.play(player, card.id, color, declare_uno=len(game.hands[player]) == 2)
-                continue
-            game.play(player, card.id, color, declare_uno=len(game.hands[player]) == 2)
+            return
+        game.play(player, card.id, color, declare_uno=len(game.hands[player]) == 2)
 
     async def _expire_disconnected_player(self):
         await asyncio.sleep(60)

@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f3ed">
+  <meta name="theme-color" content="#0D0D0F">
   <title>SNCY Cards — À vous de jouer</title>
   <link rel="stylesheet" href="{% static 'cards/game.css' %}">
 </head>
@@ -22,7 +22,7 @@
         {% csrf_token %}
         <label for="ai-name">Votre nom</label>
         <input id="ai-name" name="name" maxlength="18" value="{{ name }}" autocomplete="nickname" required>
-        <button class="button button-primary" type="submit"><span>Jouer contre SNCY Bot</span><span aria-hidden="true">↗</span></button>
+        <button class="button button-primary" type="submit">Jouer contre SNCY Bot</button>
         <p>Un duel. Niveau difficile.</p>
       </form>
       <div class="mode-card online-card">
@@ -30,7 +30,7 @@
         <form method="post" action="{% url 'create_room' %}" class="create-room-form">
           {% csrf_token %}
           <input name="name" maxlength="18" value="{{ name }}" aria-label="Votre nom" autocomplete="nickname" required>
-          <button class="button button-dark" type="submit">Créer une salle <span aria-hidden="true">＋</span></button>
+          <button class="button button-dark" type="submit">Créer une salle</button>
         </form>
         <div class="form-divider"><span>ou rejoindre avec un code</span></div>
         <form method="post" action="{% url 'join_room' %}" class="join-room-form">

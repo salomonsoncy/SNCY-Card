@@ -238,6 +238,24 @@ class RoomTests(unittest.TestCase):
         self.assertNotIn("hands", first_view)
         self.assertNotIn("draw_pile", first_view)
 
+    def test_ai_turn_token_is_private_to_the_human_player_and_clears_after_turn(self):
+        manager = RoomManager()
+        room = manager.create_ai_game("host", "Host")
+        room.game.current = 1
+        manager.prepare_ai_turn(room)
+        token = room.ai_turn_id
+        self.assertTrue(room.ai_turn_pending)
+        self.assertIsNotNone(token)
+        view = manager.public_view(room, 0)
+        self.assertTrue(view["ai_turn_pending"])
+        self.assertEqual(view["ai_turn_id"], token)
+        room.game.current = 0
+        room.ai_turn_pending = False
+        room.ai_turn_id = None
+        manager.prepare_ai_turn(room)
+        self.assertFalse(room.ai_turn_pending)
+        self.assertIsNone(room.ai_turn_id)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f5f3ed">
+  <meta name="theme-color" content="#0D0D0F">
   <title>SNCY Cards — Salle {{ room_code }}</title>
   <link rel="stylesheet" href="{% static 'cards/game.css' %}">
   <script src="{% static 'cards/game.js' %}" defer></script>
@@ -12,7 +12,8 @@
 <body class="game-page" data-room="{{ room_code }}">
   <header class="game-header">
     <a class="brand-lockup" href="{% url 'home' %}"><span class="brand-mark">S</span><span>SNCY <b>CARDS</b></span></a>
-    <div class="room-chip">SALLE <strong>{{ room_code }}</strong><button id="copy-code" class="copy-button" aria-label="Copier le code">Copier</button></div>
+    <div class="room-chip"><span class="room-label">SALLE</span><strong>{{ room_code }}</strong><button id="copy-code" class="copy-button" aria-label="Copier le code">Copier</button></div>
+    <a class="button button-secondary leave-button" href="{% url 'home' %}">Quitter</a>
     <div id="connection" class="connection"><i></i><span>Connexion…</span></div>
   </header>
   <main class="table-shell">
@@ -22,7 +23,7 @@
       <h1>Les joueurs arrivent.</h1>
       <p>Partagez ce code pour inviter jusqu'à 7 amis.</p>
       <div id="lobby-players" class="lobby-players"></div>
-      <button id="start-game" class="button button-primary" hidden>Lancer la partie <span aria-hidden="true">↗</span></button>
+      <button id="start-game" class="button button-primary" hidden>Lancer la partie</button>
       <p id="lobby-hint" class="muted"></p>
     </section>
     <section id="game" class="game-table" hidden>
