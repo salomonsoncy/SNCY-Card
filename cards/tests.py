@@ -44,6 +44,14 @@ class RulesTests(unittest.TestCase):
         self.assertTrue(game.legal(game.hands[0][1]))
         self.assertFalse(game.legal(game.hands[0][2]))
 
+    def test_rejected_play_keeps_the_card_in_the_players_hand(self):
+        card = Card("illegal", "blue", "number", 2)
+        game = state_with([[card], [Card("other", "green", "number", 4)]],
+                          Card("top", "red", "number", 5), "red")
+        with self.assertRaisesRegex(ValueError, "ne peut pas être jouée"):
+            game.play(0, card.id)
+        self.assertEqual(game.hands[0], [card])
+
     def test_draw_two_draws_and_skips_without_stacking(self):
         draw2 = Card("d2", "red", "draw2")
         deck = [Card(f"draw-{index}", "blue", "number", index) for index in range(4)]
@@ -219,6 +227,16 @@ class RoomTests(unittest.TestCase):
         self.assertEqual(len(room.game.hands), 1)
         self.assertTrue(room.game.round_over)
         self.assertTrue(removed_hand.issubset({card.id for card in room.game.draw_pile}))
+
+    def test_deal_animation_is_sent_once_per_player(self):
+        manager = RoomManager()
+        room = manager.create_ai_game("host", "Host")
+        first_view = manager.public_view(room, 0)
+        reconnect_view = manager.public_view(room, 0)
+        self.assertTrue(first_view["deal_animation"])
+        self.assertFalse(reconnect_view["deal_animation"])
+        self.assertNotIn("hands", first_view)
+        self.assertNotIn("draw_pile", first_view)
 
 
 if __name__ == "__main__":
