@@ -28,6 +28,7 @@ class Room:
     players: list[Player] = field(default_factory=list)
     game: GameState | None = None
     is_ai_game: bool = False
+    deal_animation_seen: set[str] = field(default_factory=set)
 
 
 class RoomManager:
@@ -68,6 +69,7 @@ class RoomManager:
         if len(room.players) < 2:
             raise ValueError("Il faut au moins 2 joueurs.")
         room.game = GameState([player.name for player in room.players])
+        room.deal_animation_seen.clear()
 
     def get_for_player(self, code: str, player_id: str) -> tuple[Room, int]:
         room = self.rooms.get(code.upper())
@@ -161,6 +163,8 @@ class RoomManager:
                 "is_ai_game": room.is_ai_game,
             }
         state = room.game.player_view(player_index)
+        state["deal_animation"] = player.id not in room.deal_animation_seen
+        room.deal_animation_seen.add(player.id)
         state.update({"status": "game", "code": room.code, "is_host": player.id == room.host_id})
         return state
 

@@ -54,6 +54,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 if self.player_id != room.host_id:
                     raise ValueError("Seul l'hôte peut lancer la manche suivante.")
                 game.new_round()
+                room.deal_animation_seen.clear()
             else:
                 raise ValueError("Action inconnue.")
             if room.is_ai_game and room.game:
