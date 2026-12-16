@@ -17,14 +17,22 @@
   let pendingAction = false;
   let animationBatchCount = 0;
   let animationQueue = Promise.resolve();
+  let aiTimer = null;
+  let scheduledAiTurn = null;
 
   const isBusy = () => pendingAction || animationBatchCount > 0;
   const delay = (milliseconds) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
   const send = (payload) => {
     if (isBusy()) return;
+    if (state?.ai_turn_pending && payload.action !== "continue_ai") return;
     if (!socket || socket.readyState !== WebSocket.OPEN) {
       showNotice("Connexion interrompue. Reconnexion en cours…");
       return;
+    }
+    if (payload.action !== "continue_ai" && aiTimer !== null) {
+      window.clearTimeout(aiTimer);
+      aiTimer = null;
+      scheduledAiTurn = null;
     }
     pendingAction = true;
     socket.send(JSON.stringify(payload));
@@ -170,23 +178,47 @@
     }
 
     if (nextState.top?.id !== oldState.top?.id) {
-      const removedCard = oldState.hand.find((card) => !nextIds.has(card.id));
-      let from = removedCard ? rectForCard(removedCard.id) : null;
-      let source;
-      if (!from) {
-        const playerIndex = oldState.players.findIndex((player) => player.is_current && !player.is_you);
-        from = playerIndex >= 0 ? rectOf(opponentStack(playerIndex)) : null;
-        if (playerIndex >= 0) source = { type: "opponent", playerIndex };
+      const activeOpponent = oldState.players.findIndex((player) => player.is_current && !player.is_you);
+      const drewThenPlayed = activeOpponent >= 0 &&
+        oldState.players[activeOpponent].count === nextState.players[activeOpponent]?.count;
+      if (drewThenPlayed) {
+        plans.push({
+          source: { type: "draw" },
+          destination: { type: "opponent", playerIndex: activeOpponent },
+          card: null,
+          fromBack: true,
+          faceUp: false,
+          draw: true,
+          multiple: false,
+        });
+        plans.push({
+          source: { type: "opponent", playerIndex: activeOpponent },
+          destination: { type: "top" },
+          card: nextState.top,
+          fromBack: true,
+          faceUp: true,
+          play: true,
+          afterPrevious: true,
+        });
+      } else {
+        const removedCard = oldState.hand.find((card) => !nextIds.has(card.id));
+        let from = removedCard ? rectForCard(removedCard.id) : null;
+        let source;
+        if (!from) {
+          const playerIndex = oldState.players.findIndex((player) => player.is_current && !player.is_you);
+          from = playerIndex >= 0 ? rectOf(opponentStack(playerIndex)) : null;
+          if (playerIndex >= 0) source = { type: "opponent", playerIndex };
+        }
+        if (from) plans.push({
+          from,
+          source,
+          destination: { type: "top" },
+          card: nextState.top,
+          fromBack: false,
+          faceUp: true,
+          play: true,
+        });
       }
-      if (from) plans.push({
-        from,
-        source,
-        destination: { type: "top" },
-        card: nextState.top,
-        fromBack: false,
-        faceUp: true,
-        play: true,
-      });
     }
 
     nextState.players.forEach((player, playerIndex) => {
@@ -210,7 +242,13 @@
   };
 
   const resolveTransitions = (plans) => plans.map((plan) => {
-    const from = plan.from || (plan.source?.type === "draw" ? rectOf(byId("draw-pile")) : null);
+    const from = plan.from || (
+      plan.source?.type === "draw"
+        ? rectOf(byId("draw-pile"))
+        : plan.source?.type === "opponent"
+          ? rectOf(opponentStack(plan.source.playerIndex))
+          : null
+    );
     let target;
     if (plan.destination?.type === "hand") {
       target = Array.from(byId("hand").querySelectorAll("[data-card-id]"))
@@ -275,7 +313,7 @@
   };
 
   const playTransitions = (plans, kind) => {
-    if (!plans.length || reducedMotion) return;
+    if (!plans.length || reducedMotion) return Promise.resolve();
     animationBatchCount += 1;
     updateControls();
     animationQueue = animationQueue.then(async () => {
@@ -287,6 +325,7 @@
       const running = [];
       for (let index = 0; index < plans.length; index += 1) {
         if (index) await delay(interval);
+        if (plans[index].afterPrevious) await Promise.all(running.splice(0));
         const [resolved] = resolveTransitions([plans[index]]);
         if (resolved) running.push(animateFlight(resolved, duration));
       }
@@ -298,6 +337,30 @@
       animationBatchCount -= 1;
       updateControls();
     });
+    return animationQueue;
+  };
+
+  const scheduleAiTurn = (nextState, animation) => {
+    if (!nextState.ai_turn_pending || !nextState.ai_turn_id) {
+      if (aiTimer !== null) window.clearTimeout(aiTimer);
+      aiTimer = null;
+      scheduledAiTurn = null;
+      return;
+    }
+    const turnId = nextState.ai_turn_id;
+    if (scheduledAiTurn === turnId) return;
+    if (aiTimer !== null) window.clearTimeout(aiTimer);
+    aiTimer = null;
+    scheduledAiTurn = turnId;
+    animation.then(() => {
+      if (state?.ai_turn_id !== turnId || !state.ai_turn_pending) return;
+      aiTimer = window.setTimeout(() => {
+        aiTimer = null;
+        if (state?.ai_turn_id === turnId && state.ai_turn_pending) {
+          send({ action: "continue_ai", turn_id: turnId });
+        }
+      }, 700);
+    });
   };
 
   const acceptState = (nextState) => {
@@ -306,7 +369,8 @@
     const kind = nextState.deal_animation ? "deal" : "action";
     state = nextState;
     render();
-    playTransitions(plans, kind);
+    const animation = playTransitions(plans, kind);
+    scheduleAiTurn(nextState, animation);
   };
 
   const render = () => {
@@ -434,16 +498,17 @@
 
   const updateControls = () => {
     const busy = isBusy();
-    byId("start-game").disabled = busy;
-    byId("draw-pile").disabled = busy || !state || state.status !== "game" ||
+    const aiTurnPending = Boolean(state?.ai_turn_pending);
+    byId("start-game").disabled = busy || aiTurnPending;
+    byId("draw-pile").disabled = busy || aiTurnPending || !state || state.status !== "game" ||
       !state.players.find((player) => player.is_you)?.is_current ||
       state.round_over || Boolean(state.challenge || state.draw_offer_id);
     ["draw-button", "pass-button", "challenge-button", "accept-button", "call-uno", "new-round"]
-      .forEach((id) => { byId(id).disabled = busy; });
+      .forEach((id) => { byId(id).disabled = busy || aiTurnPending; });
     byId("hand").querySelectorAll("button").forEach((button) => {
       const card = state?.hand.find((item) => item.id === button.dataset.cardId);
       const myTurn = Boolean(state?.players.find((player) => player.is_you)?.is_current);
-      button.disabled = busy || !myTurn || state.round_over || Boolean(state.challenge) ||
+      button.disabled = busy || aiTurnPending || !myTurn || state.round_over || Boolean(state.challenge) ||
         (state.draw_offer_id ? card?.id !== state.draw_offer_id : false);
     });
   };
@@ -462,6 +527,12 @@
       byId("copy-code").textContent = "Copié !";
       window.setTimeout(() => { byId("copy-code").textContent = "Copier"; }, 1500);
     } catch { showNotice(`Code de la salle : ${room}`); }
+  });
+  window.addEventListener("pagehide", () => {
+    if (aiTimer !== null) window.clearTimeout(aiTimer);
+    aiTimer = null;
+    scheduledAiTurn = null;
+    if (socket?.readyState === WebSocket.OPEN) socket.close();
   });
   connect();
 })();

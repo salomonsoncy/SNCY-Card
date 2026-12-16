@@ -29,6 +29,8 @@ class Room:
     game: GameState | None = None
     is_ai_game: bool = False
     deal_animation_seen: set[str] = field(default_factory=set)
+    ai_turn_pending: bool = False
+    ai_turn_id: str | None = None
 
 
 class RoomManager:
@@ -46,6 +48,7 @@ class RoomManager:
         room.is_ai_game = True
         room.players.append(Player(f"ai-{uuid.uuid4().hex}", "SNCY Bot", is_ai=True))
         room.game = GameState([player.name for player in room.players])
+        self.prepare_ai_turn(room)
         return room
 
     def join(self, code: str, player_id: str, name: str) -> Room:
@@ -70,6 +73,16 @@ class RoomManager:
             raise ValueError("Il faut au moins 2 joueurs.")
         room.game = GameState([player.name for player in room.players])
         room.deal_animation_seen.clear()
+        self.prepare_ai_turn(room)
+
+    @staticmethod
+    def prepare_ai_turn(room: Room) -> None:
+        if room.is_ai_game and room.game and not room.game.round_over and room.players[room.game.current].is_ai:
+            room.ai_turn_pending = True
+            room.ai_turn_id = uuid.uuid4().hex
+        else:
+            room.ai_turn_pending = False
+            room.ai_turn_id = None
 
     def get_for_player(self, code: str, player_id: str) -> tuple[Room, int]:
         room = self.rooms.get(code.upper())
@@ -165,7 +178,15 @@ class RoomManager:
         state = room.game.player_view(player_index)
         state["deal_animation"] = player.id not in room.deal_animation_seen
         room.deal_animation_seen.add(player.id)
-        state.update({"status": "game", "code": room.code, "is_host": player.id == room.host_id})
+        state.update(
+            {
+                "status": "game",
+                "code": room.code,
+                "is_host": player.id == room.host_id,
+                "ai_turn_pending": room.ai_turn_pending,
+                "ai_turn_id": room.ai_turn_id if room.ai_turn_pending and player.id == room.host_id else None,
+            }
+        )
         return state
 
     def _new_code(self) -> str:
