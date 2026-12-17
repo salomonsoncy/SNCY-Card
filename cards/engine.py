@@ -157,7 +157,7 @@ class GameState:
     def legal_wild4(self, player: int) -> bool:
         return not any(card.color == self.current_color for card in self.hands[player])
 
-    def play(self, player: int, card_id: str, color: str | None = None, declare_uno: bool = False) -> None:
+    def play(self, player: int, card_id: str, color: str | None = None) -> None:
         self._require_turn(player)
         if self.challenge:
             raise ValueError("Terminez d'abord l'action en attente.")
@@ -175,6 +175,7 @@ class GameState:
         elif color is not None:
             raise ValueError("Cette carte ne permet pas de choisir une couleur.")
 
+        self._penalize_missed_snc_y(player)
         illegal_wild4 = card.kind == "wild4" and not self.legal_wild4(player)
         hand.remove(card)
         self.draw_offer = None
@@ -182,10 +183,9 @@ class GameState:
         self.seen_cards.append(card)
         self.current_color = color if color else card.color
         self.history.append(f"{self.names[player]} joue {card.label}.")
-        if len(hand) == 1 and not declare_uno:
+        if len(hand) == 1:
             self.uno_pending = player
-            self.history.append(f"{self.names[player]} a oublié SNCY !")
-        else:
+        elif self.uno_pending == player:
             self.uno_pending = None
 
         if card.kind == "shuffle":
@@ -225,9 +225,12 @@ class GameState:
             raise ValueError("Acceptez le +4 ou contestez-le.")
         if self.draw_offer:
             raise ValueError("Jouez la carte piochée ou passez.")
+        self._penalize_missed_snc_y(player)
         card = self._draw()
         self.hands[player].append(card)
         self.history.append(f"{self.names[player]} pioche une carte.")
+        if self.uno_pending == player and len(self.hands[player]) != 1:
+            self.uno_pending = None
         if self.legal(card):
             self.draw_offer = card
         else:
@@ -246,6 +249,7 @@ class GameState:
 
     def accept_wild4(self, player: int) -> None:
         self._require_challenge_target(player)
+        self._penalize_missed_snc_y(player)
         target = self.challenge["target"]
         self._draw_many(target, 4)
         self.history.append(f"{self.names[target]} accepte le +4 et pioche 4 cartes.")
@@ -260,6 +264,7 @@ class GameState:
         challenge = self.challenge
         target = challenge["target"]
         if challenge["legal"]:
+            self._penalize_missed_snc_y(player)
             self._draw_many(target, 6)
             self.history.append(f"Contestation échouée : {self.names[target]} pioche 6 cartes.")
             self.current = (target + self.direction) % len(self.names)
@@ -280,13 +285,26 @@ class GameState:
             raise ValueError("Aucun SNCY ! ne peut être signalé.")
         if player != self.current:
             raise ValueError("Seul le joueur dont c'est le tour peut signaler.")
+        self._penalize_missed_snc_y(player)
+
+    def announce_uno(self, player: int) -> None:
+        if self.round_over or self.uno_pending != player or len(self.hands[player]) != 1:
+            raise ValueError("Vous devez avoir une seule carte non annoncée pour dire SNCY !.")
+        self.uno_pending = None
+        self.history.append(f"{self.names[player]} annonce SNCY !")
+
+    def _penalize_missed_snc_y(self, player: int) -> None:
+        if self.uno_pending is None or self.uno_pending == player:
+            return
         offender = self.uno_pending
         self._draw_many(offender, 2)
         self.history.append(f"{self.names[offender]} pioche 2 cartes pour oubli de SNCY !")
         self.uno_pending = None
 
     def _finish_turn(self, player: int) -> None:
-        if self.uno_pending is not None and self.uno_pending != player:
+        if self.uno_pending is not None and (
+            self.uno_pending != player or len(self.hands[player]) != 1
+        ):
             self.uno_pending = None
         self._advance()
 
@@ -342,6 +360,7 @@ class GameState:
             "draw_offer_id": self.draw_offer.id if self.draw_offer and player == self.current else None,
             "challenge": bool(self.challenge and self.challenge["target"] == player),
             "uno_pending": self.uno_pending is not None and player == self.current and self.uno_pending != player,
+            "uno_announce_required": self.uno_pending == player and len(self.hands[player]) == 1,
             "history": self.history[-6:],
         }
 
