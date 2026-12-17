@@ -3,6 +3,7 @@ import unittest
 from unittest.mock import patch
 
 from cards.engine import Card, GameState, build_deck, choose_ai_move
+from cards.consumers import GameConsumer
 from cards.rooms import RoomManager
 
 
@@ -127,6 +128,91 @@ class RulesTests(unittest.TestCase):
         game.call_uno(1)
         self.assertEqual(len(game.hands[0]), 3)
         self.assertIsNone(game.uno_pending)
+
+    def test_snc_y_announcement_is_validated_and_public(self):
+        game = state_with(
+            [[Card("last", "red", "number", 2), Card("played", "red", "number", 1)],
+             [Card("reply", "yellow", "number", 7)]],
+            Card("top", "red", "number", 8), "red",
+        )
+        game.play(0, "played")
+        self.assertTrue(game.player_view(0)["uno_announce_required"])
+        self.assertFalse(game.player_view(1)["uno_announce_required"])
+        game.announce_uno(0)
+        self.assertIsNone(game.uno_pending)
+        self.assertFalse(game.player_view(0)["uno_announce_required"])
+        self.assertIn("Player 0 annonce SNCY !", game.player_view(1)["history"])
+        with self.assertRaisesRegex(ValueError, "une seule carte non annoncée"):
+            game.announce_uno(0)
+
+    def test_unannounced_player_draws_two_when_next_player_plays(self):
+        game = state_with(
+            [[Card("last", "red", "number", 2), Card("offender-play", "red", "number", 1)],
+             [Card("next-play", "red", "number", 4), Card("spare", "blue", "number", 7)]],
+            Card("top", "red", "number", 8), "red",
+            [Card(f"draw-{index}", "yellow", "number", index) for index in range(4)],
+        )
+        game.play(0, "offender-play")
+        game.play(1, "next-play")
+        self.assertEqual(len(game.hands[0]), 3)
+        self.assertEqual(game.uno_pending, 1)
+        self.assertIn("Player 0 pioche 2 cartes pour oubli de SNCY !", game.history)
+
+    def test_unannounced_player_draws_two_when_next_player_draws(self):
+        game = state_with(
+            [[Card("last", "red", "number", 2), Card("offender-play", "red", "number", 1)],
+             [Card("held", "blue", "number", 7)]],
+            Card("top", "red", "number", 8), "red",
+            [Card("target-draw", "yellow", "number", 3),
+             Card("penalty-1", "green", "number", 4),
+             Card("penalty-2", "blue", "number", 5)],
+        )
+        game.play(0, "offender-play")
+        game.draw(1)
+        self.assertEqual(len(game.hands[0]), 3)
+        self.assertEqual(len(game.hands[1]), 2)
+        self.assertIn("Player 0 pioche 2 cartes pour oubli de SNCY !", game.history)
+
+    def test_announcement_is_required_again_after_drawing_and_returning_to_one_card(self):
+        game = state_with(
+            [[Card("first", "red", "number", 1), Card("last", "red", "number", 2)],
+             [Card("p1-first", "red", "number", 3), Card("p1-second", "red", "number", 1),
+              Card("p1-spare", "green", "number", 9)],
+             [Card("draw-two", "red", "draw2"), Card("p2-play", "red", "number", 4),
+              Card("p2-spare", "blue", "number", 3)]],
+            Card("top", "red", "number", 8), "red",
+            [Card("p2-draw", "green", "number", 8), Card("p1-draw", "yellow", "number", 7),
+             Card("return-draw", "yellow", "number", 3), Card("return-play", "red", "number", 5)],
+        )
+        game.play(0, "first")
+        game.announce_uno(0)
+        game.play(1, "p1-first")
+        game.play(2, "draw-two")
+        self.assertEqual(len(game.hands[0]), 3)
+        self.assertIsNone(game.uno_pending)
+        game.play(1, "p1-second")
+        game.announce_uno(1)
+        game.play(2, "p2-play")
+        game.announce_uno(2)
+        game.play(0, "last")
+        game.draw(1)
+        game.draw(2)
+        game.play(0, "return-play")
+        self.assertEqual(len(game.hands[0]), 1)
+        self.assertTrue(game.player_view(0)["uno_announce_required"])
+
+    def test_ai_announces_snc_y_automatically(self):
+        room = RoomManager().create_ai_game("host", "Host")
+        room.game = state_with(
+            [[Card("host-card", "blue", "number", 7)],
+             [Card("ai-play", "red", "number", 3), Card("ai-last", "green", "number", 4)]],
+            Card("top", "red", "number", 8), "red",
+        )
+        room.game.names = ["Host", "SNCY Bot"]
+        room.game.current = 1
+        GameConsumer()._play_ai_turn(room)
+        self.assertIsNone(room.game.uno_pending)
+        self.assertIn("SNCY Bot annonce SNCY !", room.game.history)
 
     def test_final_wild_four_resolves_draw_before_finishing_round(self):
         game = state_with([[Card("last", None, "wild4")],

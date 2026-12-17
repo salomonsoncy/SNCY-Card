@@ -4,13 +4,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0D0D0F">
+  <meta name="theme-color" content="#121212">
   <title>SNCY Cards — À vous de jouer</title>
+  <link rel="icon" type="image/png" href="{% static 'cards/logo-sncy.png' %}">
   <link rel="stylesheet" href="{% static 'cards/game.css' %}">
 </head>
 <body class="home-page">
   <main class="home-shell">
-    <header class="brand-lockup"><span class="brand-mark">S</span><span>SNCY <b>CARDS</b></span></header>
+    <header class="home-brand"><img class="home-logo" src="{% static 'cards/logo-sncy.png' %}" alt="SNCY"></header>
     <section class="hero">
       <p class="eyebrow">LE CLASSIQUE, À VOTRE FAÇON</p>
       <h1>La couleur<br>est entre vos mains.</h1>
@@ -30,7 +31,7 @@
         <form method="post" action="{% url 'create_room' %}" class="create-room-form">
           {% csrf_token %}
           <input name="name" maxlength="18" value="{{ name }}" aria-label="Votre nom" autocomplete="nickname" required>
-          <button class="button button-dark" type="submit">Créer une salle</button>
+          <button class="button button-secondary" type="submit">Créer une salle</button>
         </form>
         <div class="form-divider"><span>ou rejoindre avec un code</span></div>
         <form method="post" action="{% url 'join_room' %}" class="join-room-form">
@@ -38,7 +39,7 @@
           <input name="name" maxlength="18" value="{{ name }}" aria-label="Votre nom" autocomplete="nickname" required>
           <div class="join-code-row">
             <input name="code" maxlength="6" minlength="6" placeholder="ABC123" aria-label="Code de salle" value="{{ join_code|default:'' }}" required>
-            <button class="button button-outline" type="submit">Rejoindre</button>
+            <button class="button button-secondary" type="submit">Rejoindre</button>
           </div>
         </form>
         <p>2 à 8 joueurs · mobile et ordinateur</p>

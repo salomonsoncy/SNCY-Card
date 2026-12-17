@@ -23,13 +23,15 @@
   const isBusy = () => pendingAction || animationBatchCount > 0;
   const delay = (milliseconds) => new Promise((resolve) => window.setTimeout(resolve, milliseconds));
   const send = (payload) => {
-    if (isBusy()) return;
-    if (state?.ai_turn_pending && payload.action !== "continue_ai") return;
+    const isAiContinuation = payload.action === "continue_ai";
+    const isUnoAnnouncement = payload.action === "announce_uno";
+    if (animationBatchCount > 0 || (pendingAction && !isAiContinuation)) return;
+    if (state?.ai_turn_pending && !isAiContinuation && !isUnoAnnouncement) return;
     if (!socket || socket.readyState !== WebSocket.OPEN) {
       showNotice("Connexion interrompue. Reconnexion en cours…");
       return;
     }
-    if (payload.action !== "continue_ai" && aiTimer !== null) {
+    if (!isAiContinuation && !isUnoAnnouncement && aiTimer !== null) {
       window.clearTimeout(aiTimer);
       aiTimer = null;
       scheduledAiTurn = null;
@@ -365,6 +367,10 @@
 
   const acceptState = (nextState) => {
     const oldState = state;
+    const newAnnouncement = nextState.history.find((entry) =>
+      entry.endsWith("annonce SNCY !") && !oldState?.history.includes(entry)
+    );
+    if (newAnnouncement) showNotice(newAnnouncement);
     const plans = getTransitions(oldState, nextState);
     const kind = nextState.deal_animation ? "deal" : "action";
     state = nextState;
@@ -449,7 +455,7 @@
           pendingCardId = card.id;
           colorDialog.showModal();
         } else {
-          send({ action: "play", card_id: card.id, declare_uno: byId("declare-uno").checked });
+          send({ action: "play", card_id: card.id });
         }
       });
       hand.append(button);
@@ -466,7 +472,7 @@
     byId("challenge-button").hidden = !myTurn || !state.challenge;
     byId("accept-button").hidden = !myTurn || !state.challenge;
     byId("call-uno").hidden = !myTurn || !state.uno_pending;
-    byId("uno-control").hidden = !myTurn || state.hand.length !== 2;
+    byId("uno-control").hidden = !state.uno_announce_required;
     byId("new-round").hidden = !state.round_over || state.game_over || !state.is_host;
     byId("round-result").hidden = !state.round_over;
     if (state.round_over) {
@@ -505,6 +511,7 @@
       state.round_over || Boolean(state.challenge || state.draw_offer_id);
     ["draw-button", "pass-button", "challenge-button", "accept-button", "call-uno", "new-round"]
       .forEach((id) => { byId(id).disabled = busy || aiTurnPending; });
+    byId("declare-uno").disabled = busy || !state?.uno_announce_required;
     byId("hand").querySelectorAll("button").forEach((button) => {
       const card = state?.hand.find((item) => item.id === button.dataset.cardId);
       const myTurn = Boolean(state?.players.find((player) => player.is_you)?.is_current);
@@ -514,10 +521,11 @@
   };
 
   byId("start-game").addEventListener("click", () => send({ action: "start" }));
+  byId("declare-uno").addEventListener("click", () => send({ action: "announce_uno" }));
   colorDialog.querySelectorAll("[data-color]").forEach((button) => {
     button.addEventListener("click", () => {
       colorDialog.close();
-      if (pendingCardId) send({ action: "play", card_id: pendingCardId, color: button.dataset.color, declare_uno: byId("declare-uno").checked });
+      if (pendingCardId) send({ action: "play", card_id: pendingCardId, color: button.dataset.color });
       pendingCardId = null;
     });
   });
