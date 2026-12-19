@@ -4,6 +4,8 @@ import random
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
 from cards.engine import choose_ai_move
+from cards.presence import presence_registry
+from cards.realtime import broadcast_presence
 from cards.rooms import room_manager
 
 
@@ -16,11 +18,29 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         except ValueError:
             await self.close(code=4404)
             return
+        user = self.scope["user"]
+        if not room.is_ai_game and not user.is_authenticated:
+            await self.close(code=4401)
+            return
+        self.user_id = user.pk if user.is_authenticated else None
+        old_presence = None
+        if self.user_id is not None:
+            old_presence = presence_registry.connect(
+                self.user_id,
+                self.channel_name,
+                is_game=True,
+                in_game=room.game is not None and not room.game.round_over,
+            )
         room_manager.prepare_ai_turn(room)
         self.group_name = f"room_{room.code}"
         await self.channel_layer.group_add(self.group_name, self.channel_name)
         room_manager.reconnect(self.code, self.player_id)
         await self.accept()
+        if (
+            self.user_id is not None
+            and old_presence != presence_registry.status(self.user_id)
+        ):
+            await broadcast_presence(self.user_id)
         await self.send_state()
         await self.channel_layer.group_send(self.group_name, {"type": "state.refresh"})
 
@@ -33,6 +53,12 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
             room_manager.mark_disconnected(self.code, self.player_id)
             await self.channel_layer.group_discard(self.group_name, self.channel_name)
             asyncio.create_task(self._expire_disconnected_player())
+            if self.user_id is not None:
+                old_presence = presence_registry.disconnect(
+                    self.user_id, self.channel_name
+                )
+                if old_presence != presence_registry.status(self.user_id):
+                    await broadcast_presence(self.user_id)
 
     async def receive_json(self, content, **kwargs):
         try:
@@ -81,6 +107,7 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
                 raise ValueError("Action inconnue.")
             if action not in ("continue_ai", "announce_uno") and room.is_ai_game and room.game:
                 room_manager.prepare_ai_turn(room)
+            await self._update_game_presence(room)
             await self.channel_layer.group_send(self.group_name, {"type": "state.refresh"})
         except (ValueError, KeyError, TypeError) as exc:
             await self.send_json({"type": "error", "message": str(exc)})
@@ -95,6 +122,19 @@ class GameConsumer(AsyncJsonWebsocketConsumer):
         except ValueError:
             await self.send_json({"type": "error", "message": "Votre connexion à la salle a expiré."})
             await self.close(code=4404)
+
+    async def _update_game_presence(self, room):
+        in_game = room.game is not None and not room.game.round_over
+        for player in room.players:
+            if not player.id.startswith("user-"):
+                continue
+            try:
+                user_id = int(player.id.removeprefix("user-"))
+            except ValueError:
+                continue
+            old_status = presence_registry.set_game_status(user_id, in_game)
+            if old_status != presence_registry.status(user_id):
+                await broadcast_presence(user_id)
 
     def _play_ai_turn(self, room):
         game = room.game
