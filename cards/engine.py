@@ -282,23 +282,23 @@ class GameState:
 
     def call_uno(self, player: int) -> None:
         if self.uno_pending is None or self.uno_pending == player:
-            raise ValueError("Aucun SNCY ! ne peut être signalé.")
+            raise ValueError("Aucun NOKI ! ne peut être signalé.")
         if player != self.current:
             raise ValueError("Seul le joueur dont c'est le tour peut signaler.")
         self._penalize_missed_snc_y(player)
 
     def announce_uno(self, player: int) -> None:
         if self.round_over or self.uno_pending != player or len(self.hands[player]) != 1:
-            raise ValueError("Vous devez avoir une seule carte non annoncée pour dire SNCY !.")
+            raise ValueError("Vous devez avoir une seule carte non annoncée pour dire NOKI !.")
         self.uno_pending = None
-        self.history.append(f"{self.names[player]} annonce SNCY !")
+        self.history.append(f"{self.names[player]} annonce NOKI !")
 
     def _penalize_missed_snc_y(self, player: int) -> None:
         if self.uno_pending is None or self.uno_pending == player:
             return
         offender = self.uno_pending
         self._draw_many(offender, 2)
-        self.history.append(f"{self.names[offender]} pioche 2 cartes pour oubli de SNCY !")
+        self.history.append(f"{self.names[offender]} pioche 2 cartes pour oubli de NOKI !")
         self.uno_pending = None
 
     def _finish_turn(self, player: int) -> None:

@@ -1,6 +1,9 @@
 import random
 import unittest
+from pathlib import Path
 from unittest.mock import patch
+
+from django.test import TestCase
 
 from cards.engine import Card, GameState, build_deck, choose_ai_move
 from cards.consumers import GameConsumer
@@ -17,6 +20,24 @@ def state_with(hands, top, color, draw_pile=None):
         current_color=color,
     )
     return game
+
+
+class BrandingTests(TestCase):
+    def test_home_uses_linked_noki_logo_and_has_no_old_brand_text(self):
+        response = self.client.get("/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "<title>NOKI — À vous de jouer</title>")
+        self.assertContains(response, 'alt="NOKI"')
+        self.assertContains(response, 'href="/"')
+        self.assertNotContains(response, "SNCY")
+        self.assertTrue(
+            (
+                Path(__file__).resolve().parent.parent
+                / "static"
+                / "cards"
+                / "logo-noki.png"
+            ).is_file()
+        )
 
 
 class DeckTests(unittest.TestCase):
@@ -141,7 +162,7 @@ class RulesTests(unittest.TestCase):
         game.announce_uno(0)
         self.assertIsNone(game.uno_pending)
         self.assertFalse(game.player_view(0)["uno_announce_required"])
-        self.assertIn("Player 0 annonce SNCY !", game.player_view(1)["history"])
+        self.assertIn("Player 0 annonce NOKI !", game.player_view(1)["history"])
         with self.assertRaisesRegex(ValueError, "une seule carte non annoncée"):
             game.announce_uno(0)
 
@@ -156,7 +177,7 @@ class RulesTests(unittest.TestCase):
         game.play(1, "next-play")
         self.assertEqual(len(game.hands[0]), 3)
         self.assertEqual(game.uno_pending, 1)
-        self.assertIn("Player 0 pioche 2 cartes pour oubli de SNCY !", game.history)
+        self.assertIn("Player 0 pioche 2 cartes pour oubli de NOKI !", game.history)
 
     def test_unannounced_player_draws_two_when_next_player_draws(self):
         game = state_with(
@@ -171,7 +192,7 @@ class RulesTests(unittest.TestCase):
         game.draw(1)
         self.assertEqual(len(game.hands[0]), 3)
         self.assertEqual(len(game.hands[1]), 2)
-        self.assertIn("Player 0 pioche 2 cartes pour oubli de SNCY !", game.history)
+        self.assertIn("Player 0 pioche 2 cartes pour oubli de NOKI !", game.history)
 
     def test_announcement_is_required_again_after_drawing_and_returning_to_one_card(self):
         game = state_with(
@@ -208,11 +229,11 @@ class RulesTests(unittest.TestCase):
              [Card("ai-play", "red", "number", 3), Card("ai-last", "green", "number", 4)]],
             Card("top", "red", "number", 8), "red",
         )
-        room.game.names = ["Host", "SNCY Bot"]
+        room.game.names = ["Host", "NOKI Bot"]
         room.game.current = 1
         GameConsumer()._play_ai_turn(room)
         self.assertIsNone(room.game.uno_pending)
-        self.assertIn("SNCY Bot annonce SNCY !", room.game.history)
+        self.assertIn("NOKI Bot annonce NOKI !", room.game.history)
 
     def test_final_wild_four_resolves_draw_before_finishing_round(self):
         game = state_with([[Card("last", None, "wild4")],

@@ -46,7 +46,7 @@ class RoomManager:
     def create_ai_game(self, player_id: str, name: str) -> Room:
         room = self.create(player_id, name)
         room.is_ai_game = True
-        room.players.append(Player(f"ai-{uuid.uuid4().hex}", "SNCY Bot", is_ai=True))
+        room.players.append(Player(f"ai-{uuid.uuid4().hex}", "NOKI Bot", is_ai=True))
         room.game = GameState([player.name for player in room.players])
         self.prepare_ai_turn(room)
         return room

@@ -4,12 +4,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Amis — SNCY Cards</title>
+  <title>Amis — NOKI</title>
+  <link rel="icon" type="image/png" href="{% static 'cards/logo-noki.png' %}">
   <link rel="stylesheet" href="{% static 'cards/game.css' %}">
 </head>
 <body class="home-page" data-authenticated="true">
   <main class="home-shell friends-shell">
     <header class="account-page-header">
+      <a class="brand-lockup" href="{% url 'home' %}"><img class="header-logo" src="{% static 'cards/logo-noki.png' %}" alt="NOKI"></a>
       <a class="button button-outline" href="{% url 'home' %}">Accueil</a>
       <a class="account-name" href="{% url 'profile' %}">{{ user.username }}</a>
     </header>

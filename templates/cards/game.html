@@ -5,14 +5,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0A2A6B">
-  <title>SNCY Cards — Salle {{ room_code }}</title>
-  <link rel="icon" type="image/png" href="{% static 'cards/logo-sncy.png' %}">
+  <title>NOKI — Salle {{ room_code }}</title>
+  <link rel="icon" type="image/png" href="{% static 'cards/logo-noki.png' %}">
   <link rel="stylesheet" href="{% static 'cards/game.css' %}">
   <script src="{% static 'cards/game.js' %}" defer></script>
 </head>
 <body class="game-page" data-room="{{ room_code }}" data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}">
   <header class="game-header">
-    <a class="brand-lockup" href="{% url 'home' %}"><img class="header-logo" src="{% static 'cards/logo-sncy.png' %}" alt="SNCY"></a>
+    <a class="brand-lockup" href="{% url 'home' %}"><img class="header-logo" src="{% static 'cards/logo-noki.png' %}" alt="NOKI"></a>
     <div class="game-header-actions">
       <div class="room-chip"><span class="room-label">SALLE</span><strong>{{ room_code }}</strong><button id="copy-code" class="copy-button" aria-label="Copier le code">Copier</button></div>
       <div id="connection" class="connection"><i></i><span>Connexion…</span></div>
@@ -40,7 +40,7 @@
       <div class="play-area">
         <div class="pile">
           <span class="pile-caption">PIOCHE <b id="draw-count">0</b></span>
-          <button id="draw-pile" class="deck-back sncy-card-back" aria-label="Piocher une carte"><span>SNCY</span></button>
+          <button id="draw-pile" class="deck-back sncy-card-back" aria-label="Piocher une carte"><span>NOKI</span></button>
         </div>
         <div class="active-card-wrap">
           <span class="pile-caption">AU SOMMET</span>
@@ -48,14 +48,14 @@
           <div id="current-color" class="current-color"></div>
         </div>
       </div>
-      <div class="hand-heading"><span>VOTRE MAIN <b id="hand-count">0</b></span><div id="uno-control" hidden><button id="declare-uno" class="uno-check" type="button" aria-label="Annoncer SNCY !">SNCY !</button></div></div>
+      <div class="hand-heading"><span>VOTRE MAIN <b id="hand-count">0</b></span><div id="uno-control" hidden><button id="declare-uno" class="uno-check" type="button" aria-label="Annoncer NOKI !">NOKI !</button></div></div>
       <div id="hand" class="hand" aria-label="Votre main"></div>
       <div class="controls">
         <button id="draw-button" class="button button-outline" hidden>Piocher une carte</button>
         <button id="pass-button" class="button button-dark" hidden>Passer</button>
         <button id="challenge-button" class="button button-outline" hidden>Contester le +4</button>
         <button id="accept-button" class="button button-dark" hidden>Accepter le +4</button>
-        <button id="call-uno" class="button button-alert" hidden>Signaler SNCY !</button>
+        <button id="call-uno" class="button button-alert" hidden>Signaler NOKI !</button>
         <button id="new-round" class="button button-primary" hidden>Manche suivante</button>
       </div>
       <section id="round-result" class="round-result" hidden>

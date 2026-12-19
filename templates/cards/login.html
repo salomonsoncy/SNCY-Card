@@ -4,12 +4,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Connexion — SNCY Cards</title>
+  <title>Connexion — NOKI</title>
+  <link rel="icon" type="image/png" href="{% static 'cards/logo-noki.png' %}">
   <link rel="stylesheet" href="{% static 'cards/game.css' %}">
 </head>
 <body class="home-page">
   <main class="home-shell">
-    <header class="account-page-header"><a class="button button-outline" href="{% url 'home' %}">Accueil</a></header>
+    <header class="account-page-header">
+      <a class="brand-lockup" href="{% url 'home' %}"><img class="header-logo" src="{% static 'cards/logo-noki.png' %}" alt="NOKI"></a>
+      <a class="button button-outline" href="{% url 'home' %}">Accueil</a>
+    </header>
     <section class="account-panel">
       <p class="eyebrow">BON RETOUR</p>
       <h1>Connexion</h1>
