@@ -5,6 +5,11 @@ from cards import views
 urlpatterns = [
     path("", views.home, name="home"),
     path("play/ai/", views.play_ai, name="play_ai"),
+    path(
+        "register/check-password/",
+        views.validate_registration_password,
+        name="password_validation",
+    ),
     path("register/", views.register, name="register"),
     path("login/", views.login_view, name="login"),
     path("logout/", views.logout_view, name="logout"),

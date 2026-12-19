@@ -15,6 +15,22 @@ class RegistrationForm(UserCreationForm):
         fields = ("username", "email")
         labels = {"username": "Pseudo"}
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["password1"].label = "Mot de passe"
+        self.fields["password1"].widget.attrs.update(
+            {
+                "autocomplete": "new-password",
+                "aria-describedby": "password-requirements",
+            }
+        )
+        self.fields["password2"].label = "Confirmez le mot de passe"
+        self.fields["password2"].widget.attrs.update(
+            {"autocomplete": "new-password", "aria-describedby": "password-match"}
+        )
+        self.fields["username"].widget.attrs["autocomplete"] = "username"
+        self.fields["email"].widget.attrs["autocomplete"] = "email"
+
     def clean_username(self):
         username = self.cleaned_data["username"].strip()
         if User.objects.filter(username__iexact=username).exists():

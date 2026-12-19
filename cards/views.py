@@ -1,11 +1,16 @@
 from datetime import timedelta
+from hashlib import sha256
 import uuid
 
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
 from django.contrib.auth.decorators import login_required
+from django.core.cache import cache
+from django.core.exceptions import ValidationError
+from django.contrib.auth.password_validation import validate_password
 from django.db import IntegrityError, transaction
 from django.db.models import Q
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
@@ -22,6 +27,8 @@ User = get_user_model()
 LOGIN_LOCKOUT_THRESHOLD = 5
 LOGIN_LOCKOUT_DURATION = timedelta(minutes=15)
 REMEMBER_ME_AGE = 60 * 60 * 24 * 30
+PASSWORD_CHECK_RATE_LIMIT = 180
+PASSWORD_CHECK_WINDOW = 60
 
 
 def _player(request) -> tuple[str, str]:
@@ -117,6 +124,45 @@ def register(request):
         messages.success(request, "Votre compte est créé. Vous pouvez vous connecter.")
         return redirect("login")
     return render(request, "cards/register.html", {"form": form})
+
+
+@require_POST
+def validate_registration_password(request):
+    client_ip = request.META.get("REMOTE_ADDR") or "unknown"
+    ip_digest = sha256(client_ip.encode("utf-8")).hexdigest()
+    cache_key = f"registration-password-check:{ip_digest}"
+    if not cache.add(cache_key, 1, timeout=PASSWORD_CHECK_WINDOW):
+        try:
+            request_count = cache.incr(cache_key)
+        except ValueError:
+            request_count = 1
+            cache.add(cache_key, request_count, timeout=PASSWORD_CHECK_WINDOW)
+        if request_count > PASSWORD_CHECK_RATE_LIMIT:
+            return JsonResponse(
+                {"error": "Trop de vérifications. Réessayez dans une minute."},
+                status=429,
+            )
+
+    username = request.POST.get("username", "").strip()
+    email = request.POST.get("email", "").strip()
+    password = request.POST.get("password", "")
+    if not username or not password:
+        return JsonResponse(
+            {"error": "Saisissez un pseudo et un mot de passe."}, status=400
+        )
+
+    invalid_codes = set()
+    try:
+        validate_password(password, user=User(username=username, email=email))
+    except ValidationError as exc:
+        invalid_codes = {error.code for error in exc.error_list}
+
+    return JsonResponse(
+        {
+            "similar": "password_too_similar" not in invalid_codes,
+            "common": "password_too_common" not in invalid_codes,
+        }
+    )
 
 
 def _login_attempt_key(request, username):

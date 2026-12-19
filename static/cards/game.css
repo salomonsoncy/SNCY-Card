@@ -46,6 +46,19 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .account-form input:not([type="checkbox"]) { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); }
 .account-form input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--button-primary); }
 .account-form .button { margin-top: 8px; }
+.password-input-control { display: flex; align-items: stretch; gap: 8px; }
+.password-input-control input { min-width: 0; flex: 1 1 auto; }
+.password-toggle { flex: 0 0 auto; padding: 0 10px; font-size: 11px; }
+.password-checklist { margin-top: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); }
+.password-checklist > p:first-child { margin: 0 0 8px; color: var(--muted); font-size: 12px; }
+.password-checklist ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.password-checklist li { display: flex; align-items: flex-start; gap: 7px; color: var(--muted); font-size: 12px; line-height: 1.4; }
+.password-rule-state { color: var(--button-primary); font-size: 15px; font-weight: 800; line-height: 1; }
+.password-checklist li[data-valid="true"] { color: var(--ink); }
+.password-checklist li[data-valid="true"] .password-rule-state { color: var(--button-green); }
+.password-check-message, .password-match { min-height: 0; margin: 6px 0 0; color: var(--muted); font-size: 11px; line-height: 1.4; }
+.password-match[data-match="true"] { color: var(--button-green); }
+.password-match[data-match="false"] { color: var(--button-primary); }
 .form-help, .field-errors { color: var(--muted); font-size: 11px; line-height: 1.5; }
 .field-errors, .errorlist { color: #ffb4b4; }
 .account-switch { margin: 18px 0 0; color: var(--muted); font-size: 12px; text-align: center; }

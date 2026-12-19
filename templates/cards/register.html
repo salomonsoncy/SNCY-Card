@@ -17,19 +17,56 @@
     <section class="account-panel">
       <p class="eyebrow">REJOINDRE NOKI</p>
       <h1>Créer un compte</h1>
-      <form method="post" class="account-form">
+      <form
+        id="registration-form"
+        method="post"
+        class="account-form"
+        data-validation-url="{% url 'password_validation' %}"
+      >
         {% csrf_token %}
         {% if form.non_field_errors %}<div class="notice error-notice">{{ form.non_field_errors }}</div>{% endif %}
-        {% for field in form %}
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-          {% if field.help_text %}<small class="form-help">{{ field.help_text|safe }}</small>{% endif %}
-          {% if field.errors %}<div class="field-errors">{{ field.errors }}</div>{% endif %}
-        {% endfor %}
-        <button class="button button-primary" type="submit">Créer mon compte</button>
+        {{ form.username.label_tag }}
+        {{ form.username }}
+        {% if form.username.errors %}<div class="field-errors">{{ form.username.errors }}</div>{% endif %}
+
+        {{ form.password1.label_tag }}
+        <div class="password-input-control">
+          {{ form.password1 }}
+          <button
+            id="toggle-password-visibility"
+            class="button button-outline password-toggle"
+            type="button"
+            aria-controls="id_password1 id_password2"
+            aria-pressed="false"
+          >Afficher</button>
+        </div>
+        {% if form.password1.errors %}<div class="field-errors">{{ form.password1.errors }}</div>{% endif %}
+
+        <section class="password-checklist" aria-label="Conditions du mot de passe">
+          <p>Votre mot de passe doit :</p>
+          <ul id="password-requirements" aria-live="polite">
+            <li data-rule="length" data-valid="false"><span class="password-rule-state" aria-hidden="true">✗</span> Au moins 12 caractères.</li>
+            <li data-rule="numeric" data-valid="false"><span class="password-rule-state" aria-hidden="true">✗</span> Ne pas être uniquement composé de chiffres.</li>
+            <li data-rule="similar" data-valid="false"><span class="password-rule-state" aria-hidden="true">✗</span> Être différent du pseudo et ne pas être trop proche du pseudo ou de l’adresse e-mail.</li>
+            <li data-rule="common" data-valid="false"><span class="password-rule-state" aria-hidden="true">✗</span> Ne pas être un mot de passe trop courant.</li>
+          </ul>
+          <p id="password-check-message" class="password-check-message" role="status" aria-live="polite"></p>
+        </section>
+
+        {{ form.password2.label_tag }}
+        {{ form.password2 }}
+        <p id="password-match" class="password-match" role="status" aria-live="polite"></p>
+        {% if form.password2.errors %}<div class="field-errors">{{ form.password2.errors }}</div>{% endif %}
+
+        {{ form.email.label_tag }}
+        {{ form.email }}
+        {% if form.email.errors %}<div class="field-errors">{{ form.email.errors }}</div>{% endif %}
+
+        <button id="register-submit" class="button button-primary" type="submit" disabled>Créer mon compte</button>
       </form>
       <p class="account-switch">Déjà inscrit ? <a href="{% url 'login' %}">Se connecter</a></p>
     </section>
   </main>
+  <script src="{% static 'cards/password-validation.js' %}" defer></script>
 </body>
 </html>
