@@ -20,6 +20,10 @@ python manage.py check
 python manage.py test cards.tests
 ```
 
-## Déploiement
+## Déploiement sur Render
 
-La première version garde les salles en mémoire et utilise le canal mémoire de Channels : un redémarrage efface les parties et plusieurs processus ne partagent pas leurs salles. Avant un déploiement public ou multi-instance, remplacer le stockage des salles par un stockage partagé avec expiration et configurer un channel layer Redis. Définir aussi `SECRET_KEY`, `DEBUG=False` et `ALLOWED_HOSTS` pour l'environnement de déploiement.
+Le dépôt contient un Blueprint Render (`render.yaml`). Pour tester ces changements avant leur intégration, créez le Blueprint depuis la branche `deploiement-render` ; une fois cette configuration intégrée, le service de production peut suivre `main`. Render installe les dépendances, collecte les fichiers statiques et démarre Daphne. Le service utilise une instance, le contrôle de santé `/` et une clé `DJANGO_SECRET_KEY` générée par Render. `RENDER_EXTERNAL_HOSTNAME` est ajouté automatiquement aux hôtes autorisés et aux origines CSRF HTTPS. WhiteNoise sert les fichiers collectés par Django. Les WebSockets utilisent `wss://` quand le site est servi en HTTPS derrière le proxy Render.
+
+Pour le développement local, copiez `.env.example` vers `.env` et définissez les variables nécessaires. En production, `DJANGO_SECRET_KEY` est obligatoire et `DJANGO_DEBUG` doit rester à `false`.
+
+Les salles et le channel layer Channels sont conservés en mémoire. Le service est volontairement limité à une instance : les redémarrages effacent les parties, et SQLite ainsi que ses données locales ne sont pas un stockage persistant sur Render. Une configuration multi-instance ou des parties persistantes nécessiteraient un stockage partagé (par exemple Redis), hors du périmètre actuel.
