@@ -4,48 +4,69 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121212">
+  <meta name="theme-color" content="#0A2A6B">
   <title>SNCY Cards — À vous de jouer</title>
   <link rel="icon" type="image/png" href="{% static 'cards/logo-sncy.png' %}">
   <link rel="stylesheet" href="{% static 'cards/game.css' %}">
 </head>
-<body class="home-page">
+<body class="home-page" data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}">
   <main class="home-shell">
     <header class="home-brand"><img class="home-logo" src="{% static 'cards/logo-sncy.png' %}" alt="SNCY"></header>
+    <nav class="account-nav" aria-label="Compte">
+      {% if user.is_authenticated %}
+        <a class="account-name" href="{% url 'profile' %}">{{ user.username }}</a>
+        <a class="button button-secondary" href="{% url 'friends' %}">Amis</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-outline" type="submit">Déconnexion</button></form>
+      {% else %}
+        <a class="button button-secondary" href="{% url 'login' %}">Connexion</a>
+        <a class="button button-outline" href="{% url 'register' %}">Créer un compte</a>
+      {% endif %}
+    </nav>
     <section class="hero">
       <p class="eyebrow">LE CLASSIQUE, À VOTRE FAÇON</p>
       <h1>La couleur<br>est entre vos mains.</h1>
       <p class="hero-copy">Jouez une carte, changez le cours du jeu. Le premier sans carte remporte la manche.</p>
       {% if error %}<p class="notice error-notice" role="alert">{{ error }}</p>{% endif %}
+      <div id="friend-notice" class="notice" role="status" aria-live="polite" hidden></div>
+      {% if messages %}{% for message in messages %}<p class="notice{% if message.tags == 'error' %} error-notice{% endif %}" role="status">{{ message }}</p>{% endfor %}{% endif %}
     </section>
     <section class="play-panel" aria-label="Choisir un mode de jeu">
       <form method="post" action="{% url 'play_ai' %}" class="mode-card">
         {% csrf_token %}
-        <label for="ai-name">Votre nom</label>
-        <input id="ai-name" name="name" maxlength="18" value="{{ name }}" autocomplete="nickname" required>
+        {% if user.is_authenticated %}
+          <p>Joueur : <strong>{{ user.username }}</strong></p>
+        {% else %}
+          <label for="ai-name">Votre nom</label>
+          <input id="ai-name" name="name" maxlength="18" value="{{ name }}" autocomplete="nickname" required>
+        {% endif %}
         <button class="button button-primary" type="submit">Jouer contre SNCY Bot</button>
         <p>Un duel. Niveau difficile.</p>
       </form>
       <div class="mode-card online-card">
         <h2>Jouer en ligne</h2>
-        <form method="post" action="{% url 'create_room' %}" class="create-room-form">
-          {% csrf_token %}
-          <input name="name" maxlength="18" value="{{ name }}" aria-label="Votre nom" autocomplete="nickname" required>
-          <button class="button button-secondary" type="submit">Créer une salle</button>
-        </form>
-        <div class="form-divider"><span>ou rejoindre avec un code</span></div>
-        <form method="post" action="{% url 'join_room' %}" class="join-room-form">
-          {% csrf_token %}
-          <input name="name" maxlength="18" value="{{ name }}" aria-label="Votre nom" autocomplete="nickname" required>
-          <div class="join-code-row">
-            <input name="code" maxlength="6" minlength="6" placeholder="ABC123" aria-label="Code de salle" value="{{ join_code|default:'' }}" required>
-            <button class="button button-secondary" type="submit">Rejoindre</button>
-          </div>
-        </form>
+        {% if user.is_authenticated %}
+          <p>Connecté en tant que <strong>{{ user.username }}</strong>.</p>
+          <form method="post" action="{% url 'create_room' %}" class="create-room-form">
+            {% csrf_token %}
+            <button class="button button-secondary" type="submit">Créer une salle</button>
+          </form>
+          <div class="form-divider"><span>ou rejoindre avec un code</span></div>
+          <form method="post" action="{% url 'join_room' %}" class="join-room-form">
+            {% csrf_token %}
+            <div class="join-code-row">
+              <input name="code" maxlength="6" minlength="6" placeholder="ABC123" aria-label="Code de salle" value="{{ join_code|default:'' }}" required>
+              <button class="button button-secondary" type="submit">Rejoindre</button>
+            </div>
+          </form>
+        {% else %}
+          <p>Connectez-vous pour créer une salle ou rejoindre une partie en ligne.</p>
+          <a class="button button-secondary" href="{% url 'login' %}">Connexion requise</a>
+        {% endif %}
         <p>2 à 8 joueurs · mobile et ordinateur</p>
       </div>
     </section>
     <footer class="home-footer"><span>4 couleurs. 109 cartes. Une seule règle : gardez le rythme.</span><span>© SNCY CARDS</span></footer>
   </main>
+  {% if user.is_authenticated %}<script src="{% static 'cards/presence.js' %}" defer></script>{% endif %}
 </body>
 </html>

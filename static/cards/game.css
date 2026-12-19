@@ -1,12 +1,16 @@
 :root {
   color-scheme: dark;
-  --paper: #121212;
+  --page-blue-top: #0A2A6B;
+  --page-blue-bottom: #0077C2;
+  --page-background: linear-gradient(160deg, var(--page-blue-top), var(--page-blue-bottom));
   --ink: #FFFFFF;
   --muted: #B3B3BD;
   --black: #000000;
   --line: var(--black);
-  --panel: #1A1A1F;
-  --field: #111115;
+  --panel: rgba(6, 24, 66, 0.75);
+  --field: rgba(6, 24, 66, 0.9);
+  --card-border: #FFFFFF;
+  --card-stroke: #000000;
   --button-primary: #EA1B25;
   --button-primary-text: #FFFFFF;
   --button-secondary: #00A1E5;
@@ -22,14 +26,45 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; min-width: 320px; background: var(--paper); color: var(--ink); font-family: "Segoe UI", "Trebuchet MS", sans-serif; }
+body { margin: 0; min-width: 320px; background: var(--page-background); background-attachment: fixed; color: var(--ink); font-family: "Segoe UI", "Trebuchet MS", sans-serif; }
 button, input { font: inherit; }
 button { cursor: pointer; color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--button-yellow); outline-offset: 3px; }
-.home-page { min-height: 100vh; overflow-x: hidden; background: var(--paper); }
+.home-page { min-height: 100vh; overflow-x: hidden; background: var(--page-background); }
 .home-shell { max-width: 1100px; min-height: 100vh; margin: auto; padding: 24px 20px 18px; display: flex; flex-direction: column; align-items: center; }
 .home-brand { width: 100%; display: flex; justify-content: center; }
 .home-logo { display: block; width: min(320px, 80vw); height: auto; max-height: 240px; object-fit: contain; }
+.account-nav, .account-page-header, .account-actions { width: 100%; display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.account-nav { margin: 0 0 10px; }
+.account-nav form, .account-actions form, .friend-row form { margin: 0; }
+.account-name { max-width: 180px; overflow: hidden; color: var(--ink); font-size: 13px; font-weight: 700; text-overflow: ellipsis; text-decoration: none; }
+.account-panel { width: min(520px, 100%); margin: 8vh auto; padding: 28px; background: var(--panel); border: 1px solid var(--line); border-radius: 15px; }
+.account-panel h1 { margin: 0 0 20px; font: 600 clamp(30px, 6vw, 44px) "Trebuchet MS", "Segoe UI", sans-serif; }
+.account-form { display: grid; gap: 9px; }
+.account-form > label { color: var(--muted); font-size: 12px; font-weight: 600; }
+.account-form input:not([type="checkbox"]) { width: 100%; min-width: 0; min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); }
+.account-form input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--button-primary); }
+.account-form .button { margin-top: 8px; }
+.form-help, .field-errors { color: var(--muted); font-size: 11px; line-height: 1.5; }
+.field-errors, .errorlist { color: #ffb4b4; }
+.account-switch { margin: 18px 0 0; color: var(--muted); font-size: 12px; text-align: center; }
+.account-switch a { color: var(--button-yellow); }
+.profile-details { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 12px; margin: 0 0 22px; font-size: 13px; }
+.profile-details dt { color: var(--muted); }
+.profile-details dd { margin: 0; overflow-wrap: anywhere; }
+.friends-shell { align-items: stretch; }
+.friends-hero { margin: 0 auto; }
+.friends-hero h1 { margin-bottom: 18px; }
+.friends-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.friends-grid .mode-card { min-width: 0; }
+.friend-list { display: grid; gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
+.friend-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font-size: 12px; }
+.friend-row > span:first-child { min-width: 70px; flex: 1 1 100px; font-weight: 700; overflow-wrap: anywhere; }
+.friend-row .button { min-height: 40px; padding: 0 10px; font-size: 11px; }
+.friend-status { color: var(--muted); }
+.friend-status[data-status="online"] { color: var(--button-green); }
+.friend-status[data-status="in_game"] { color: var(--button-yellow); }
+.friend-status[data-status="offline"] { color: var(--muted); }
 .brand-lockup { display: inline-flex; align-items: center; text-decoration: none; }
 .header-logo { display: block; width: auto; height: 48px; max-width: 112px; object-fit: contain; }
 .hero { width: 100%; max-width: 680px; padding: 14px 0 25px; text-align: center; }
@@ -113,7 +148,7 @@ h1, h2, p { margin-top: 0; }
 .deck-back:active:enabled { transform: translateY(2px) scale(.98) rotate(-5deg); }
 .playing-card { width: 92px; height: 133px; transform: rotate(4deg); }
 .current-color { color: var(--muted); font-size: 10px; font-weight: 600; }
-.sncy-card { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; border: 1px solid rgba(255,255,255,.82); border-radius: 11px; outline: 1px solid rgba(31,32,36,.42); background: #24252a; color: white; box-shadow: 2px 4px 0 #0002; }
+.sncy-card { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; border: 2px solid var(--card-border); border-radius: 11px; outline: 2px solid var(--card-stroke); background: #24252a; color: white; box-shadow: 2px 4px 0 var(--card-stroke); }
 .sncy-card::before { position: absolute; inset: 3px; z-index: 0; border: 1px solid rgba(255,255,255,.42); border-radius: 8px; content: ""; pointer-events: none; }
 .sncy-card.card-red { background: var(--red) !important; color: white !important; text-shadow: none !important; }
 .sncy-card.card-yellow { background: var(--yellow) !important; color: #26241c !important; text-shadow: none !important; }
@@ -146,7 +181,7 @@ h1, h2, p { margin-top: 0; }
 .opponent-card-stack::after { position: absolute; inset: 0; display: grid; place-items: center; color: white; content: "SNCY"; font: 700 6px "Trebuchet MS", sans-serif; letter-spacing: .08em; }
 .animation-layer { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
 .flight-card { position: fixed; z-index: 1; transform-style: preserve-3d; transform-origin: top left; border-radius: 10px; pointer-events: none; }
-.flight-face, .flight-back { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border: 1px solid rgba(255,255,255,.82); border-radius: inherit; backface-visibility: hidden; }
+.flight-face, .flight-back { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border: 2px solid var(--card-border); outline: 2px solid var(--card-stroke); border-radius: inherit; backface-visibility: hidden; }
 .flight-face { background: #24252a; }
 .flight-back { transform: rotateY(180deg); background-color: #202127; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='34' viewBox='0 0 38 34'%3E%3Cpath d='M9 2 17 6.5v9L9 20l-8-4.5v-9L9 2Zm20 14 8 4.5v9L29 34l-8-4.5v-9l8-4.5Zm0-14 8 4.5v9L29 20l-8-4.5v-9L29 2Z' fill='none' stroke='%237d808b' stroke-width='1'/%3E%3C/svg%3E"); }
 .flight-back span { position: absolute; top: 50%; left: 50%; padding: 4px 8px; border: 1px solid #aaaeb8; border-radius: 4px; background: #202127; color: white; transform: translate(-50%, -50%); font: 700 11px "Trebuchet MS", "Segoe UI", sans-serif; letter-spacing: .12em; }
@@ -189,6 +224,14 @@ h1, h2, p { margin-top: 0; }
 @media (max-width: 640px) {
   .home-shell { padding: 16px 17px 14px; }
   .home-logo { width: min(280px, 80vw); }
+  .account-nav { gap: 6px; }
+  .account-nav .button, .account-actions .button { padding: 0 10px; font-size: 11px; }
+  .account-panel { margin: 5vh auto; padding: 22px 17px; }
+  .account-page-header { justify-content: space-between; }
+  .account-name { max-width: 110px; font-size: 11px; }
+  .friends-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .friend-row { gap: 6px; padding: 8px; }
+  .friend-row .button { padding: 0 8px; font-size: 10px; }
   .hero { min-width: 0; padding: 10px 0 20px; }
   .hero h1 { font-size: clamp(34px, 11vw, 46px); }
   .hero-copy { font-size: 14px; }

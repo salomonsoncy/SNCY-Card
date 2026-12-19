@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Profil — SNCY Cards</title>
+  <link rel="stylesheet" href="{% static 'cards/game.css' %}">
+</head>
+<body class="home-page">
+  <main class="home-shell">
+    <header class="account-page-header"><a class="button button-outline" href="{% url 'home' %}">Accueil</a></header>
+    <section class="account-panel">
+      <p class="eyebrow">MON COMPTE</p>
+      <h1>{{ account.username }}</h1>
+      <div id="friend-notice" class="notice" role="status" aria-live="polite" hidden></div>
+      <dl class="profile-details">
+        <dt>Adresse e-mail</dt><dd>{{ account.email|default:"Non renseignée" }}</dd>
+        <dt>Inscription</dt><dd>{{ account.date_joined|date:"d/m/Y H:i" }}</dd>
+        <dt>Dernière connexion</dt><dd>{{ account.last_login|date:"d/m/Y H:i"|default:"Première connexion" }}</dd>
+      </dl>
+      <div class="account-actions">
+        <a class="button button-secondary" href="{% url 'friends' %}">Gérer mes amis</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-outline" type="submit">Déconnexion</button></form>
+      </div>
+    </section>
+  </main>
+  <script src="{% static 'cards/presence.js' %}" defer></script>
+</body>
+</html>

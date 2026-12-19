@@ -4,22 +4,24 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#121212">
+  <meta name="theme-color" content="#0A2A6B">
   <title>SNCY Cards — Salle {{ room_code }}</title>
   <link rel="icon" type="image/png" href="{% static 'cards/logo-sncy.png' %}">
   <link rel="stylesheet" href="{% static 'cards/game.css' %}">
   <script src="{% static 'cards/game.js' %}" defer></script>
 </head>
-<body class="game-page" data-room="{{ room_code }}">
+<body class="game-page" data-room="{{ room_code }}" data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}">
   <header class="game-header">
     <a class="brand-lockup" href="{% url 'home' %}"><img class="header-logo" src="{% static 'cards/logo-sncy.png' %}" alt="SNCY"></a>
     <div class="game-header-actions">
       <div class="room-chip"><span class="room-label">SALLE</span><strong>{{ room_code }}</strong><button id="copy-code" class="copy-button" aria-label="Copier le code">Copier</button></div>
       <div id="connection" class="connection"><i></i><span>Connexion…</span></div>
+      {% if user.is_authenticated %}<a class="button button-outline" href="{% url 'profile' %}" aria-label="Profil de {{ user.username }}">{{ user.username }}</a>{% endif %}
       <a class="button button-secondary leave-button" href="{% url 'home' %}">Quitter</a>
     </div>
   </header>
   <main class="table-shell">
+    <div id="friend-notice" class="notice" role="status" aria-live="polite" hidden></div>
     <div id="notice" class="notice" role="status" aria-live="polite"></div>
     <section id="lobby" class="lobby-panel" hidden>
       <p class="eyebrow">SALLE D'ATTENTE</p>
@@ -75,5 +77,6 @@
     </form>
   </dialog>
   <div id="animation-layer" class="animation-layer" aria-hidden="true"></div>
+  {% if user.is_authenticated %}<script src="{% static 'cards/presence.js' %}" defer></script>{% endif %}
 </body>
 </html>

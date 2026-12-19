@@ -1,0 +1,96 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Amis — SNCY Cards</title>
+  <link rel="stylesheet" href="{% static 'cards/game.css' %}">
+</head>
+<body class="home-page" data-authenticated="true">
+  <main class="home-shell friends-shell">
+    <header class="account-page-header">
+      <a class="button button-outline" href="{% url 'home' %}">Accueil</a>
+      <a class="account-name" href="{% url 'profile' %}">{{ user.username }}</a>
+    </header>
+    <section class="hero friends-hero">
+      <p class="eyebrow">JOUEZ ENSEMBLE</p>
+      <h1>Mes amis</h1>
+      <div id="friend-notice" class="notice" role="status" aria-live="polite" hidden></div>
+      {% if messages %}{% for message in messages %}<p class="notice{% if message.tags == 'error' %} error-notice{% endif %}" role="status">{{ message }}</p>{% endfor %}{% endif %}
+    </section>
+    <section class="friends-grid">
+      <article class="mode-card">
+        <h2>Rechercher un joueur</h2>
+        <form method="get" action="{% url 'friends' %}" class="account-form">
+          {{ search_form.username.label_tag }}
+          {{ search_form.username }}
+          {% if search_form.username.errors %}<div class="field-errors">{{ search_form.username.errors }}</div>{% endif %}
+          <button class="button button-primary" type="submit">Rechercher le pseudo exact</button>
+        </form>
+        {% if search_result %}
+          <div class="friend-row">
+            <span>{{ search_result.username }}</span>
+            {% if search_result.pk != user.pk %}
+              <form method="post" action="{% url 'friend_request_send' %}">
+                {% csrf_token %}<input type="hidden" name="username" value="{{ search_result.username }}">
+                <button class="button button-secondary" type="submit">Ajouter</button>
+              </form>
+            {% else %}<span class="muted">C'est vous</span>{% endif %}
+          </div>
+        {% elif search_form.is_bound and search_form.is_valid %}
+          <p class="muted">Aucun joueur trouvé avec ce pseudo exact.</p>
+        {% endif %}
+      </article>
+      <article class="mode-card">
+        <h2>Mes amis</h2>
+        <ul class="friend-list">
+          {% for item in friends %}
+            <li class="friend-row" data-friend-row="{{ item.user.pk }}">
+              <span>{{ item.user.username }}</span>
+              <span class="friend-status" data-user-id="{{ item.user.pk }}" data-status="{{ item.status }}">{{ item.status_label }}</span>
+              <form method="post" action="{% url 'friend_remove' item.user.pk %}">{% csrf_token %}<button class="button button-outline" type="submit">Supprimer</button></form>
+              <form method="post" action="{% url 'friend_block' item.user.pk %}">{% csrf_token %}<button class="button button-outline" type="submit">Bloquer</button></form>
+            </li>
+          {% empty %}<li class="muted">Votre liste d'amis est vide.</li>{% endfor %}
+        </ul>
+      </article>
+      <article class="mode-card">
+        <h2>Demandes reçues</h2>
+        <ul class="friend-list">
+          {% for friend_request in received_requests %}
+            <li class="friend-row">
+              <span>{{ friend_request.sender.username }}</span>
+              <form method="post" action="{% url 'friend_request_accept' friend_request.pk %}">{% csrf_token %}<button class="button button-primary" type="submit">Accepter</button></form>
+              <form method="post" action="{% url 'friend_request_decline' friend_request.pk %}">{% csrf_token %}<button class="button button-outline" type="submit">Refuser</button></form>
+            </li>
+          {% empty %}<li class="muted">Aucune demande en attente.</li>{% endfor %}
+        </ul>
+      </article>
+      <article class="mode-card">
+        <h2>Demandes envoyées</h2>
+        <ul class="friend-list">
+          {% for friend_request in sent_requests %}
+            <li class="friend-row">
+              <span>{{ friend_request.receiver.username }}</span>
+              <form method="post" action="{% url 'friend_request_cancel' friend_request.pk %}">{% csrf_token %}<button class="button button-outline" type="submit">Annuler</button></form>
+            </li>
+          {% empty %}<li class="muted">Aucune demande envoyée.</li>{% endfor %}
+        </ul>
+      </article>
+      <article class="mode-card">
+        <h2>Joueurs bloqués</h2>
+        <ul class="friend-list">
+          {% for user_block in blocks %}
+            <li class="friend-row">
+              <span>{{ user_block.blocked.username }}</span>
+              <form method="post" action="{% url 'friend_unblock' user_block.blocked.pk %}">{% csrf_token %}<button class="button button-outline" type="submit">Débloquer</button></form>
+            </li>
+          {% empty %}<li class="muted">Aucun joueur bloqué.</li>{% endfor %}
+        </ul>
+      </article>
+    </section>
+  </main>
+  <script src="{% static 'cards/presence.js' %}" defer></script>
+</body>
+</html>
