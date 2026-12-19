@@ -1,8 +1,10 @@
 import asyncio
+from unittest.mock import patch
 
 from channels.testing import WebsocketCommunicator
 from asgiref.sync import sync_to_async
 from django.contrib.auth import get_user_model
+from django.core.cache import cache
 from django.test import (
     Client,
     SimpleTestCase,
@@ -68,6 +70,22 @@ class AccountFlowTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertEqual(User.objects.filter(username__iexact="playerone").count(), 1)
 
+    def test_registration_checks_password_similarity_to_submitted_username(self):
+        username = "mango-umbrella-planet-57"
+        response = self.client.post(
+            reverse("register"),
+            {
+                "username": username,
+                "email": "",
+                "password1": username,
+                "password2": username,
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(User.objects.filter(username=username).exists())
+        self.assertContains(response, "trop semblable")
+
     def test_login_remember_option_controls_session_lifetime(self):
         response = self.client.post(
             reverse("login"),
@@ -116,6 +134,74 @@ class AccountFlowTests(TestCase):
         response = self.client.post(reverse("play_ai"), {"name": "Invité"})
         self.assertEqual(response.status_code, 302)
         self.assertIn("/rooms/", response["Location"])
+
+
+class RegistrationPasswordValidationTests(TestCase):
+    def setUp(self):
+        cache.clear()
+
+    def test_registration_renders_password_rules_confirmation_and_toggle(self):
+        response = self.client.get(reverse("register"))
+        self.assertContains(response, "Au moins 12 caractères.")
+        self.assertContains(response, "Ne pas être uniquement composé de chiffres.")
+        self.assertContains(
+            response,
+            "Être différent du pseudo et ne pas être trop proche du pseudo ou de l’adresse e-mail.",
+        )
+        self.assertContains(response, "Ne pas être un mot de passe trop courant.")
+        self.assertContains(response, 'id="password-match"')
+        self.assertContains(response, 'id="toggle-password-visibility"')
+        self.assertContains(response, 'id="register-submit"')
+        self.assertContains(response, 'disabled>Créer mon compte</button>')
+        self.assertContains(response, "cards/password-validation.js")
+
+    def test_password_endpoint_uses_django_validators_without_echoing_password(self):
+        password = "mango-umbrella-planet-57"
+        response = self.client.post(
+            reverse("password_validation"),
+            {"username": "NewPlayer", "password": password},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"similar": True, "common": True})
+        self.assertNotIn(password, response.content.decode())
+        self.assertFalse(User.objects.filter(username="NewPlayer").exists())
+
+        similar_response = self.client.post(
+            reverse("password_validation"),
+            {"username": "NewPlayer", "password": "NewPlayer"},
+        )
+        self.assertFalse(similar_response.json()["similar"])
+
+        common_response = self.client.post(
+            reverse("password_validation"),
+            {"username": "DifferentPlayer", "password": "password"},
+        )
+        self.assertFalse(common_response.json()["common"])
+
+        email_similar_response = self.client.post(
+            reverse("password_validation"),
+            {
+                "username": "DifferentPlayer",
+                "email": "mango-umbrella-planet-57@example.com",
+                "password": password,
+            },
+        )
+        self.assertFalse(email_similar_response.json()["similar"])
+
+    def test_password_endpoint_limits_requests_per_ip(self):
+        payload = {"username": "NewPlayer", "password": VALID_PASSWORD}
+        with patch("cards.views.PASSWORD_CHECK_RATE_LIMIT", 1):
+            first = self.client.post(reverse("password_validation"), payload)
+            second = self.client.post(reverse("password_validation"), payload)
+
+            other_ip = Client(REMOTE_ADDR="192.0.2.10")
+            from_other_ip = other_ip.post(reverse("password_validation"), payload)
+
+        self.assertEqual(first.status_code, 200)
+        self.assertEqual(second.status_code, 429)
+        self.assertEqual(from_other_ip.status_code, 200)
+        self.assertNotIn(VALID_PASSWORD, second.content.decode())
 
 
 @override_settings(PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"])
