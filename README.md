@@ -1,6 +1,6 @@
-# SNCY Cards
+# NOKI
 
-Jeu de cartes web en français, construit avec Django et Django Channels. Les règles et l'IA sont exécutées côté serveur ; les messages WebSocket ne contiennent que la main du destinataire.
+Jeu de cartes web NOKI en français, construit avec Django et Django Channels. Les règles et l'IA sont exécutées côté serveur ; les messages WebSocket ne contiennent que la main du destinataire.
 
 ## Lancer en local
 

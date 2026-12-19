@@ -1,12 +1,16 @@
 :root {
   color-scheme: dark;
-  --paper: #121212;
+  --page-blue-top: #0A2A6B;
+  --page-blue-bottom: #0077C2;
+  --page-background: linear-gradient(160deg, var(--page-blue-top), var(--page-blue-bottom));
   --ink: #FFFFFF;
   --muted: #B3B3BD;
   --black: #000000;
   --line: var(--black);
-  --panel: #1A1A1F;
-  --field: #111115;
+  --panel: rgba(6, 24, 66, 0.75);
+  --field: rgba(6, 24, 66, 0.9);
+  --card-border: #FFFFFF;
+  --card-stroke: #000000;
   --button-primary: #EA1B25;
   --button-primary-text: #FFFFFF;
   --button-secondary: #00A1E5;
@@ -22,23 +26,23 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; min-width: 320px; background: var(--paper); color: var(--ink); font-family: "Segoe UI", "Trebuchet MS", sans-serif; }
+body { margin: 0; min-width: 320px; background: var(--page-background); background-attachment: fixed; color: var(--ink); font-family: "Segoe UI", "Trebuchet MS", sans-serif; }
 button, input { font: inherit; }
 button { cursor: pointer; color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--button-yellow); outline-offset: 3px; }
-.home-page { min-height: 100vh; overflow-x: hidden; background: var(--paper); }
+.home-page { min-height: 100vh; overflow-x: hidden; background: var(--page-background); }
 .home-shell { max-width: 1100px; min-height: 100vh; margin: auto; padding: 24px 20px 18px; display: flex; flex-direction: column; align-items: center; }
-.home-brand { width: 100%; display: flex; justify-content: center; }
-.home-logo { display: block; width: min(320px, 80vw); height: auto; max-height: 240px; object-fit: contain; }
+.home-brand { width: 100%; display: flex; justify-content: flex-start; }
+.home-logo { display: block; width: auto; height: 64px; max-width: 192px; object-fit: contain; }
 .brand-lockup { display: inline-flex; align-items: center; text-decoration: none; }
-.header-logo { display: block; width: auto; height: 48px; max-width: 112px; object-fit: contain; }
+.header-logo { display: block; width: auto; height: 64px; max-width: 192px; object-fit: contain; }
 .hero { width: 100%; max-width: 680px; padding: 14px 0 25px; text-align: center; }
 .eyebrow { margin: 0 0 14px; color: var(--muted); font-size: 10px; font-weight: 700; letter-spacing: .18em; }
 h1, h2, p { margin-top: 0; }
 .hero h1, .lobby-panel h1 { margin: 0; font: 600 clamp(42px, 6vw, 70px)/.98 "Trebuchet MS", "Segoe UI", sans-serif; letter-spacing: -.055em; }
 .hero h1 { font-size: clamp(38px, 6vw, 56px); }
 .hero-copy { max-width: 430px; margin: 18px auto 0; color: var(--muted); font-size: 16px; line-height: 1.65; }
-.play-panel { width: min(440px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.play-panel { width: min(1000px, 100%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .mode-card { width: 100%; padding: 20px; background: var(--panel); border: 1px solid var(--line); border-radius: 15px; }
 .mode-card > label { display: block; margin-bottom: 8px; color: var(--muted); font-size: 12px; font-weight: 600; text-align: center; }
 .mode-card h2 { margin: 0 0 14px; font: 600 21px "Trebuchet MS", "Segoe UI", sans-serif; text-align: center; }
@@ -113,7 +117,7 @@ h1, h2, p { margin-top: 0; }
 .deck-back:active:enabled { transform: translateY(2px) scale(.98) rotate(-5deg); }
 .playing-card { width: 92px; height: 133px; transform: rotate(4deg); }
 .current-color { color: var(--muted); font-size: 10px; font-weight: 600; }
-.sncy-card { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; border: 1px solid rgba(255,255,255,.82); border-radius: 11px; outline: 1px solid rgba(31,32,36,.42); background: #24252a; color: white; box-shadow: 2px 4px 0 #0002; }
+.sncy-card { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; border: 2px solid var(--card-border); border-radius: 11px; outline: 2px solid var(--card-stroke); background: #24252a; color: white; box-shadow: 2px 4px 0 var(--card-stroke); }
 .sncy-card::before { position: absolute; inset: 3px; z-index: 0; border: 1px solid rgba(255,255,255,.42); border-radius: 8px; content: ""; pointer-events: none; }
 .sncy-card.card-red { background: var(--red) !important; color: white !important; text-shadow: none !important; }
 .sncy-card.card-yellow { background: var(--yellow) !important; color: #26241c !important; text-shadow: none !important; }
@@ -143,10 +147,10 @@ h1, h2, p { margin-top: 0; }
 .hand-card:disabled { filter: grayscale(.62) brightness(.78); opacity: .82; cursor: not-allowed; }
 .hand-card.is-offered { outline: 3px solid var(--button-yellow); }
 .opponent-card-stack { position: relative; flex: 0 0 33px; width: 33px; height: 42px; border: 1px solid #aaabb1; border-radius: 4px; background-color: #25262c; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='34' viewBox='0 0 38 34'%3E%3Cpath d='M9 2 17 6.5v9L9 20l-8-4.5v-9L9 2Zm20 14 8 4.5v9L29 34l-8-4.5v-9l8-4.5Zm0-14 8 4.5v9L29 20l-8-4.5v-9L29 2Z' fill='none' stroke='%237d808b' stroke-width='2'/%3E%3C/svg%3E"); box-shadow: 3px 1px 0 #c2c3c6; }
-.opponent-card-stack::after { position: absolute; inset: 0; display: grid; place-items: center; color: white; content: "SNCY"; font: 700 6px "Trebuchet MS", sans-serif; letter-spacing: .08em; }
+.opponent-card-stack::after { position: absolute; inset: 0; display: grid; place-items: center; color: white; content: "NOKI"; font: 700 6px "Trebuchet MS", sans-serif; letter-spacing: .08em; }
 .animation-layer { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
 .flight-card { position: fixed; z-index: 1; transform-style: preserve-3d; transform-origin: top left; border-radius: 10px; pointer-events: none; }
-.flight-face, .flight-back { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border: 1px solid rgba(255,255,255,.82); border-radius: inherit; backface-visibility: hidden; }
+.flight-face, .flight-back { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border: 2px solid var(--card-border); outline: 2px solid var(--card-stroke); border-radius: inherit; backface-visibility: hidden; }
 .flight-face { background: #24252a; }
 .flight-back { transform: rotateY(180deg); background-color: #202127; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='34' viewBox='0 0 38 34'%3E%3Cpath d='M9 2 17 6.5v9L9 20l-8-4.5v-9L9 2Zm20 14 8 4.5v9L29 34l-8-4.5v-9l8-4.5Zm0-14 8 4.5v9L29 20l-8-4.5v-9L29 2Z' fill='none' stroke='%237d808b' stroke-width='1'/%3E%3C/svg%3E"); }
 .flight-back span { position: absolute; top: 50%; left: 50%; padding: 4px 8px; border: 1px solid #aaaeb8; border-radius: 4px; background: #202127; color: white; transform: translate(-50%, -50%); font: 700 11px "Trebuchet MS", "Segoe UI", sans-serif; letter-spacing: .12em; }
@@ -188,7 +192,7 @@ h1, h2, p { margin-top: 0; }
 
 @media (max-width: 640px) {
   .home-shell { padding: 16px 17px 14px; }
-  .home-logo { width: min(280px, 80vw); }
+  .home-logo { height: 44px; max-width: 132px; }
   .hero { min-width: 0; padding: 10px 0 20px; }
   .hero h1 { font-size: clamp(34px, 11vw, 46px); }
   .hero-copy { font-size: 14px; }
@@ -196,7 +200,7 @@ h1, h2, p { margin-top: 0; }
   .mode-card { padding: 16px; }
   .home-footer { padding-top: 20px; font-size: 9px; }
   .game-header { height: 58px; gap: 5px; padding: 0 8px; }
-  .header-logo { height: 42px; max-width: 88px; }
+  .header-logo { height: 44px; max-width: 132px; }
   .game-header-actions { gap: 5px; }
   .room-chip { gap: 4px; padding: 4px; font-size: 8px; }
   .room-chip strong { font-size: 11px; }
@@ -224,9 +228,14 @@ h1, h2, p { margin-top: 0; }
   .history-panel { margin-top: 15px; }
 }
 
+@media (min-width: 1024px) {
+  .play-panel { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+  .play-panel > .mode-card { height: 100%; }
+}
+
 @media (max-width: 360px) {
   .home-shell { padding-right: 12px; padding-left: 12px; }
-  .home-logo { width: min(250px, 80vw); }
+  .home-logo { max-width: 132px; }
   .room-chip { letter-spacing: .05em; }
   .room-chip strong { letter-spacing: .08em; }
   .play-area { gap: 34px; }
