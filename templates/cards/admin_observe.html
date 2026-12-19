@@ -1,0 +1,43 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Observation de la partie {{ room.code }} — NOKI</title>
+  <link rel="icon" type="image/png" href="{% static 'cards/logo-noki.png' %}">
+  <link rel="stylesheet" href="{% static 'cards/game.css' %}">
+  <script src="{% static 'cards/admin-observe.js' %}" defer></script>
+</head>
+<body class="game-page" data-live-url="{% url 'admin_observe_game_data' room.code %}">
+  <header class="game-header">
+    <a class="brand-lockup" href="{% url 'home' %}"><img class="header-logo" src="{% static 'cards/logo-noki.png' %}" alt="NOKI"></a>
+    <div class="game-header-actions"><span class="room-chip">OBSERVATION {{ room.code }}</span><a class="button button-secondary" href="{% url 'admin_dashboard' %}">Administration</a></div>
+  </header>
+  <main id="observer" class="table-shell admin-observer">
+    <section class="mode-card">
+      <p class="eyebrow">LECTURE SEULE</p>
+      <h1>Observation de la partie {{ room.code }}</h1>
+      <p>Cette vue est réservée aux administrateurs et ne permet aucune action de jeu.</p>
+      <p>Au tour de : <strong id="observer-current-player">{{ current_player }}</strong></p>
+      <p id="observer-history">Dernières actions : {{ game.history|slice:"-5:"|join:" · " }}</p>
+      <div id="observer-scores" class="scores">{% for score in scores %}<div class="score-row">{{ score.name }} — {{ score.score }} points</div>{% endfor %}</div>
+    </section>
+    <section id="observer-hands" class="admin-observed-hands">
+      {% for player in players %}
+        <article class="mode-card">
+          <h2>{{ player.name }}{% if player.is_current %} — à jouer{% endif %}</h2>
+          <div class="hand observer-hand" aria-label="Main de {{ player.name }}">
+            {% for card in player.cards %}
+              <div class="sncy-card hand-card {% if card.color %}card-{{ card.color }}{% else %}card-wild{% endif %}" aria-label="{{ card.label }}">
+                <span class="card-corner">{{ card.label }}</span><span class="card-center"><span class="card-center-mark">{{ card.label }}</span></span><span class="card-corner card-corner-lower">{{ card.label }}</span>
+              </div>
+            {% empty %}<p class="muted">Aucune carte.</p>{% endfor %}
+          </div>
+        </article>
+      {% endfor %}
+    </section>
+    <p id="observer-status" class="muted" role="status"></p>
+  </main>
+</body>
+</html>

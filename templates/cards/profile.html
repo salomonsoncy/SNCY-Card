@@ -25,6 +25,7 @@
       </dl>
       <div class="account-actions">
         <a class="button button-secondary" href="{% url 'friends' %}">Gérer mes amis</a>
+        {% if is_site_administrator %}<a class="button button-primary" href="{% url 'admin_dashboard' %}">Administration</a>{% endif %}
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button button-outline" type="submit">Déconnexion</button></form>
       </div>
     </section>

@@ -102,3 +102,59 @@ class LoginAttempt(models.Model):
                 name="unique_login_attempt_identity",
             )
         ]
+
+
+class SiteAdministrator(models.Model):
+    class Role(models.TextChoices):
+        OWNER = "owner", "Propriétaire"
+        ADMIN = "admin", "Administrateur"
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="site_administrator",
+    )
+    role = models.CharField(max_length=8, choices=Role.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="site_admins_created",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=("role",),
+                condition=Q(role="owner"),
+                name="single_site_owner",
+            )
+        ]
+
+
+class AdminActionLog(models.Model):
+    class Action(models.TextChoices):
+        ADDED = "added", "Administrateur ajouté"
+        REMOVED = "removed", "Administrateur retiré"
+
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="admin_actions",
+    )
+    actor_username = models.CharField(max_length=150)
+    target_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name="admin_action_targets",
+    )
+    target_username = models.CharField(max_length=150)
+    action = models.CharField(max_length=8, choices=Action.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)

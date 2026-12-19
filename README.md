@@ -20,6 +20,12 @@ Créez un compte avec un pseudo et un mot de passe ; l'adresse e-mail est facult
 
 La partie contre l'IA reste accessible sans compte. Les salles en ligne et les fonctions d'amis nécessitent une connexion. Les amis voient le statut « en ligne », « en partie » ou « hors ligne » ; les demandes reçues sont signalées en direct.
 
+## Parties directes et administration
+
+Depuis la page des amis, sélectionnez un ou plusieurs amis en ligne pour leur envoyer une invitation directe, valable 60 secondes. Le premier ami qui accepte démarre une partie privée à deux joueurs sans saisir de code de salle. Les salles avec code restent disponibles.
+
+Le premier superutilisateur créé avec `python manage.py createsuperuser` devient propriétaire du panneau `/gestion/`. Les administrateurs ajoutés par le propriétaire peuvent consulter les comptes, le journal et l’état des parties. L’observation d’une partie est en lecture seule, mais révèle les mains ; cette possibilité est également indiquée dans les conditions d’utilisation. Les rôles d’administration sont persistés en base.
+
 ## Déploiement sur Render
 
 Le Blueprint `render.yaml` configure un service web Daphne et une base PostgreSQL, tous deux dans la région de Francfort. Le service web utilise une seule instance. Au build, Render installe les dépendances, collecte les fichiers statiques avec `collectstatic` et applique les migrations. `DATABASE_URL` est fourni par Render ; la clé `DJANGO_SECRET_KEY` est générée automatiquement. En production, `DJANGO_DEBUG` reste à `false`.

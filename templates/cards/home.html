@@ -9,7 +9,9 @@
   <link rel="icon" type="image/png" href="{% static 'cards/logo-noki.png' %}">
   <link rel="stylesheet" href="{% static 'cards/game.css' %}">
 </head>
-<body class="home-page" data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}">
+<body class="home-page" data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}"
+  data-direct-accept-template="{% url 'direct_invite_accept' 'TOKEN' %}"
+  data-direct-decline-template="{% url 'direct_invite_decline' 'TOKEN' %}">
   <main class="home-shell">
     <header class="home-brand"><a class="brand-lockup" href="{% url 'home' %}"><img class="home-logo" src="{% static 'cards/logo-noki.png' %}" alt="NOKI"></a></header>
     <nav class="account-nav" aria-label="Compte">
@@ -46,6 +48,7 @@
         <h2>Jouer en ligne</h2>
         {% if user.is_authenticated %}
           <p>Connecté en tant que <strong>{{ user.username }}</strong>.</p>
+          <a class="button button-primary friends-play-link" href="{% url 'friends' %}">Jouer avec mes amis</a>
           <form method="post" action="{% url 'create_room' %}" class="create-room-form">
             {% csrf_token %}
             <button class="button button-secondary" type="submit">Créer une salle</button>
@@ -66,7 +69,9 @@
       </div>
     </section>
     <footer class="home-footer"><span>4 couleurs. 109 cartes. Une seule règle : gardez le rythme.</span><span>© NOKI</span></footer>
+    <a class="conditions-link" href="{% url 'terms' %}">Conditions d’utilisation</a>
   </main>
+  {% if user.is_authenticated %}<form id="direct-invite-csrf" hidden>{% csrf_token %}</form>{% endif %}
   {% if user.is_authenticated %}<script src="{% static 'cards/presence.js' %}" defer></script>{% endif %}
 </body>
 </html>

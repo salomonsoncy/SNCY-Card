@@ -12,12 +12,14 @@ from django.db import IntegrityError, transaction
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from cards.forms import FriendSearchForm, LoginForm, RegistrationForm
-from cards.models import FriendRequest, Friendship, LoginAttempt, UserBlock
+from cards.invitations import direct_invitations
+from cards.models import FriendRequest, Friendship, LoginAttempt, SiteAdministrator, UserBlock
 from cards.presence import presence_registry
 from cards.realtime import broadcast_presence_to_user, notify_user
 from cards.rooms import room_manager
@@ -249,7 +251,16 @@ def logout_view(request):
 
 @login_required
 def profile(request):
-    return render(request, "cards/profile.html", {"account": request.user})
+    return render(
+        request,
+        "cards/profile.html",
+        {
+            "account": request.user,
+            "is_site_administrator": SiteAdministrator.objects.filter(
+                user=request.user
+            ).exists(),
+        },
+    )
 
 
 def _friendship_query(user, friend):
@@ -445,4 +456,137 @@ def unblock_user(request, user_id):
     blocked = get_object_or_404(User, pk=user_id)
     UserBlock.objects.filter(blocker=request.user, blocked=blocked).delete()
     messages.success(request, f"{blocked.username} a été débloqué.")
+    return redirect("friends")
+
+
+@login_required
+@require_POST
+def invite_friends_to_direct_game(request):
+    if room_manager.has_active_game(f"user-{request.user.pk}"):
+        messages.error(request, "Vous êtes déjà dans une partie.")
+        return redirect("friends")
+
+    selected_ids = set()
+    for raw_id in request.POST.getlist("friend_ids"):
+        try:
+            selected_ids.add(int(raw_id))
+        except (TypeError, ValueError):
+            continue
+    friendship_rows = Friendship.objects.filter(
+        Q(user_a=request.user, user_b_id__in=selected_ids)
+        | Q(user_b=request.user, user_a_id__in=selected_ids)
+    ).select_related("user_a", "user_b")
+
+    available = set()
+    for friendship in friendship_rows:
+        friend = (
+            friendship.user_b
+            if friendship.user_a_id == request.user.pk
+            else friendship.user_a
+        )
+        if _is_blocked(request.user, friend):
+            continue
+        if room_manager.has_active_game(f"user-{friend.pk}"):
+            notify_user(
+                friend.pk,
+                {"event": "direct_invite_busy", "username": request.user.username},
+            )
+            continue
+        status = presence_registry.status(friend.pk)
+        if status == "in_game":
+            notify_user(
+                friend.pk,
+                {"event": "direct_invite_busy", "username": request.user.username},
+            )
+        elif status == "online":
+            available.add(friend.pk)
+
+    if not available:
+        messages.error(
+            request,
+            "Aucun ami sélectionné n'est disponible en ligne pour une invitation.",
+        )
+        return redirect("friends")
+
+    invitation = direct_invitations.create(
+        request.user.pk, request.user.username, available
+    )
+    for recipient_id in available:
+        notify_user(
+            recipient_id,
+            {
+                "event": "direct_invite",
+                "token": invitation.token,
+                "username": request.user.username,
+                "expires_in": 60,
+            },
+        )
+    messages.success(request, "Invitation envoyée pour 60 secondes.")
+    return redirect("friends")
+
+
+@login_required
+@require_POST
+def accept_direct_invite(request, token):
+    try:
+        invitation = direct_invitations.pending(token, request.user.pk)
+        inviter = User.objects.get(pk=invitation.inviter_id)
+        if _is_blocked(request.user, inviter):
+            raise ValueError("Cette invitation n'est plus disponible.")
+        if not _friendship_query(request.user, inviter).exists():
+            raise ValueError("Cette invitation n'est plus disponible.")
+        inviter_id = invitation.inviter_id
+        if room_manager.has_active_game(f"user-{request.user.pk}") or room_manager.has_active_game(
+            f"user-{inviter_id}"
+        ):
+            raise ValueError("Un joueur est déjà dans une partie.")
+        if (
+            presence_registry.status(request.user.pk) != "online"
+            or presence_registry.status(inviter_id) != "online"
+        ):
+            raise ValueError("Un joueur n'est plus en ligne.")
+        invitation = direct_invitations.accept(token, request.user.pk)
+        room = room_manager.create_direct_game(
+            f"user-{inviter.pk}",
+            inviter.username,
+            f"user-{request.user.pk}",
+            request.user.username,
+        )
+    except (ValueError, User.DoesNotExist) as exc:
+        messages.error(request, str(exc))
+        return redirect("friends")
+
+    game_url = reverse("game_room", kwargs={"code": room.code})
+    notify_user(
+        inviter_id,
+        {"event": "direct_game_started", "url": game_url},
+    )
+    for recipient_id in invitation.recipient_ids - {request.user.pk}:
+        notify_user(
+            recipient_id,
+            {
+                "event": "direct_invite_closed",
+                "token": invitation.token,
+                "username": request.user.username,
+            },
+        )
+    return redirect("game_room", code=room.code)
+
+
+@login_required
+@require_POST
+def decline_direct_invite(request, token):
+    try:
+        invitation = direct_invitations.decline(token, request.user.pk)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect("friends")
+    notify_user(
+        invitation.inviter_id,
+        {
+            "event": "direct_invite_declined",
+            "username": request.user.username,
+        },
+    )
+    messages.info(request, "Invitation refusée.")
     return redirect("friends")

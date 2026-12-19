@@ -1,0 +1,74 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administration — NOKI</title>
+  <link rel="icon" type="image/png" href="{% static 'cards/logo-noki.png' %}">
+  <link rel="stylesheet" href="{% static 'cards/game.css' %}">
+  <script src="{% static 'cards/admin.js' %}" defer></script>
+</head>
+<body class="home-page admin-page" data-live-url="{% url 'admin_live_data' %}">
+  <main class="home-shell admin-shell">
+    <header class="account-page-header">
+      <a class="brand-lockup" href="{% url 'home' %}"><img class="header-logo" src="{% static 'cards/logo-noki.png' %}" alt="NOKI"></a>
+      <a class="button button-outline" href="{% url 'home' %}">Accueil</a>
+    </header>
+    <section class="hero">
+      <p class="eyebrow">ACCÈS RÉSERVÉ</p>
+      <h1>Administration</h1>
+      <p class="hero-copy">Connecté comme {{ user.username }} · rôle : {{ role }}</p>
+      {% if messages %}{% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}{% endif %}
+    </section>
+    <section class="admin-section mode-card">
+      <h2>Vue en direct</h2>
+      <p class="muted"><span id="connected-count">0</span> joueurs connectés</p>
+      <p id="connected-names" class="muted"></p>
+      <div id="admin-games" class="admin-games" aria-live="polite">
+        {% for room in active_games %}
+          <p>Partie {{ room.code }} — {{ room.game.names|length }} joueurs</p>
+        {% empty %}<p class="muted">Aucune partie en cours.</p>{% endfor %}
+      </div>
+    </section>
+    <section class="admin-section mode-card">
+      <h2>Comptes joueurs</h2>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>Pseudo</th><th>Inscription</th><th>Dernière connexion</th></tr></thead>
+          <tbody>{% for account in accounts %}
+            <tr><td>{{ account.username }}</td><td>{{ account.date_joined|date:"d/m/Y H:i" }}</td><td>{{ account.last_login|date:"d/m/Y H:i"|default:"Jamais" }}</td></tr>
+          {% empty %}<tr><td colspan="3">Aucun compte.</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    </section>
+    <section class="admin-section mode-card">
+      <h2>Administrateurs</h2>
+      <ul class="admin-list">
+        {% for administrator in administrators %}
+          <li class="admin-row">
+            <span>{{ administrator.user.username }} — {{ administrator.get_role_display }}</span>
+            {% if is_owner and administrator.role == "admin" %}
+              <form method="post" action="{% url 'admin_remove' administrator.user_id %}">{% csrf_token %}<button class="button button-outline" type="submit">Retirer</button></form>
+            {% endif %}
+          </li>
+        {% empty %}<li>Aucun administrateur.</li>{% endfor %}
+      </ul>
+      {% if is_owner %}
+        <form class="admin-add-form" method="post" action="{% url 'admin_add' %}">
+          {% csrf_token %}
+          <label for="admin-username">Pseudo du compte à ajouter</label>
+          <input id="admin-username" name="username" maxlength="150" required>
+          <button class="button button-primary" type="submit">Ajouter un administrateur</button>
+        </form>
+      {% endif %}
+    </section>
+    <section class="admin-section mode-card">
+      <h2>Journal des rôles</h2>
+      <ul class="admin-list">{% for entry in admin_logs %}
+        <li class="admin-row"><span>{{ entry.get_action_display }} — {{ entry.target_username }}</span><span>{{ entry.created_at|date:"d/m/Y H:i" }} par {{ entry.actor_username }}</span></li>
+      {% empty %}<li>Aucune modification enregistrée.</li>{% endfor %}</ul>
+    </section>
+  </main>
+</body>
+</html>

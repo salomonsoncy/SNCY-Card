@@ -1,0 +1,24 @@
+{% load static %}
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conditions d’utilisation — NOKI</title>
+  <link rel="icon" type="image/png" href="{% static 'cards/logo-noki.png' %}">
+  <link rel="stylesheet" href="{% static 'cards/game.css' %}">
+</head>
+<body class="home-page">
+  <main class="home-shell">
+    <header class="account-page-header">
+      <a class="brand-lockup" href="{% url 'home' %}"><img class="header-logo" src="{% static 'cards/logo-noki.png' %}" alt="NOKI"></a>
+      <a class="button button-outline" href="{% url 'home' %}">Accueil</a>
+    </header>
+    <section class="account-panel">
+      <p class="eyebrow">NOKI</p>
+      <h1>Conditions d’utilisation</h1>
+      <p>Les parties peuvent être observées en lecture seule par les administrateurs du site à des fins d’administration et d’assistance. Cette observation peut inclure les mains des joueurs. Un observateur ne peut ni rejoindre une partie ni jouer de carte.</p>
+    </section>
+  </main>
+</body>
+</html>
