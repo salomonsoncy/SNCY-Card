@@ -271,7 +271,7 @@
     const back = document.createElement("div");
     back.className = "flight-back sncy-card-back";
     const logo = document.createElement("span");
-    logo.textContent = "SNCY";
+    logo.textContent = "NOKI";
     back.append(logo);
     if (plan.card) {
       const art = cardElement(plan.card, "sncy-card flight-art");
@@ -368,7 +368,7 @@
   const acceptState = (nextState) => {
     const oldState = state;
     const newAnnouncement = nextState.history.find((entry) =>
-      entry.endsWith("annonce SNCY !") && !oldState?.history.includes(entry)
+      entry.endsWith("annonce NOKI !") && !oldState?.history.includes(entry)
     );
     if (newAnnouncement) showNotice(newAnnouncement);
     const plans = getTransitions(oldState, nextState);
