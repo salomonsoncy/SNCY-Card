@@ -1,12 +1,16 @@
 :root {
   color-scheme: dark;
-  --paper: #121212;
+  --page-blue-top: #0A2A6B;
+  --page-blue-bottom: #0077C2;
+  --page-background: linear-gradient(160deg, var(--page-blue-top), var(--page-blue-bottom));
   --ink: #FFFFFF;
   --muted: #B3B3BD;
   --black: #000000;
   --line: var(--black);
-  --panel: #1A1A1F;
-  --field: #111115;
+  --panel: rgba(6, 24, 66, 0.75);
+  --field: rgba(6, 24, 66, 0.9);
+  --card-border: #FFFFFF;
+  --card-stroke: #000000;
   --button-primary: #EA1B25;
   --button-primary-text: #FFFFFF;
   --button-secondary: #00A1E5;
@@ -22,11 +26,11 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; min-width: 320px; background: var(--paper); color: var(--ink); font-family: "Segoe UI", "Trebuchet MS", sans-serif; }
+body { margin: 0; min-width: 320px; background: var(--page-background); background-attachment: fixed; color: var(--ink); font-family: "Segoe UI", "Trebuchet MS", sans-serif; }
 button, input { font: inherit; }
 button { cursor: pointer; color: inherit; }
 button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid var(--button-yellow); outline-offset: 3px; }
-.home-page { min-height: 100vh; overflow-x: hidden; background: var(--paper); }
+.home-page { min-height: 100vh; overflow-x: hidden; background: var(--page-background); }
 .home-shell { max-width: 1100px; min-height: 100vh; margin: auto; padding: 24px 20px 18px; display: flex; flex-direction: column; align-items: center; }
 .home-brand { width: 100%; display: flex; justify-content: center; }
 .home-logo { display: block; width: min(320px, 80vw); height: auto; max-height: 240px; object-fit: contain; }
@@ -113,7 +117,7 @@ h1, h2, p { margin-top: 0; }
 .deck-back:active:enabled { transform: translateY(2px) scale(.98) rotate(-5deg); }
 .playing-card { width: 92px; height: 133px; transform: rotate(4deg); }
 .current-color { color: var(--muted); font-size: 10px; font-weight: 600; }
-.sncy-card { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; border: 1px solid rgba(255,255,255,.82); border-radius: 11px; outline: 1px solid rgba(31,32,36,.42); background: #24252a; color: white; box-shadow: 2px 4px 0 #0002; }
+.sncy-card { position: relative; isolation: isolate; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; border: 2px solid var(--card-border); border-radius: 11px; outline: 2px solid var(--card-stroke); background: #24252a; color: white; box-shadow: 2px 4px 0 var(--card-stroke); }
 .sncy-card::before { position: absolute; inset: 3px; z-index: 0; border: 1px solid rgba(255,255,255,.42); border-radius: 8px; content: ""; pointer-events: none; }
 .sncy-card.card-red { background: var(--red) !important; color: white !important; text-shadow: none !important; }
 .sncy-card.card-yellow { background: var(--yellow) !important; color: #26241c !important; text-shadow: none !important; }
@@ -146,7 +150,7 @@ h1, h2, p { margin-top: 0; }
 .opponent-card-stack::after { position: absolute; inset: 0; display: grid; place-items: center; color: white; content: "SNCY"; font: 700 6px "Trebuchet MS", sans-serif; letter-spacing: .08em; }
 .animation-layer { position: fixed; inset: 0; z-index: 30; overflow: hidden; pointer-events: none; }
 .flight-card { position: fixed; z-index: 1; transform-style: preserve-3d; transform-origin: top left; border-radius: 10px; pointer-events: none; }
-.flight-face, .flight-back { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border: 1px solid rgba(255,255,255,.82); border-radius: inherit; backface-visibility: hidden; }
+.flight-face, .flight-back { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; border: 2px solid var(--card-border); outline: 2px solid var(--card-stroke); border-radius: inherit; backface-visibility: hidden; }
 .flight-face { background: #24252a; }
 .flight-back { transform: rotateY(180deg); background-color: #202127; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='34' viewBox='0 0 38 34'%3E%3Cpath d='M9 2 17 6.5v9L9 20l-8-4.5v-9L9 2Zm20 14 8 4.5v9L29 34l-8-4.5v-9l8-4.5Zm0-14 8 4.5v9L29 20l-8-4.5v-9L29 2Z' fill='none' stroke='%237d808b' stroke-width='1'/%3E%3C/svg%3E"); }
 .flight-back span { position: absolute; top: 50%; left: 50%; padding: 4px 8px; border: 1px solid #aaaeb8; border-radius: 4px; background: #202127; color: white; transform: translate(-50%, -50%); font: 700 11px "Trebuchet MS", "Segoe UI", sans-serif; letter-spacing: .12em; }
