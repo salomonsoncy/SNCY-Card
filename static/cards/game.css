@@ -308,3 +308,38 @@ h1, h2, p { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+.conditions-link { margin-top: 12px; color: var(--muted); font-size: 11px; }
+.friend-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--button-primary); }
+#direct-invite-form { margin-bottom: 12px; }
+#direct-invite-form .button { width: 100%; }
+#friend-notice { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; }
+#friend-notice form { margin: 0; }
+.admin-shell { align-items: stretch; }
+.admin-section { margin: 10px 0; }
+.admin-section h2 { margin-bottom: 12px; }
+.admin-games { display: grid; gap: 10px; }
+.admin-game { padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--field); overflow-wrap: anywhere; }
+.admin-game h3 { margin: 0 0 9px; font-size: 15px; }
+.admin-game p { margin: 7px 0; color: var(--muted); font-size: 12px; }
+.admin-game .button { margin-top: 5px; }
+.admin-table-wrap { max-width: 100%; overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+.admin-table th, .admin-table td { padding: 9px; border-bottom: 1px solid var(--line); }
+.admin-table th { color: var(--button-yellow); }
+.admin-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.admin-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); font-size: 12px; }
+.admin-row form { margin: 0; }
+.admin-add-form { display: grid; gap: 8px; margin-top: 15px; }
+.admin-add-form label { color: var(--muted); font-size: 12px; }
+.admin-add-form input { min-height: 44px; padding: 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: var(--ink); }
+.admin-observer h1 { font-size: clamp(26px, 5vw, 40px); }
+.admin-observed-hands { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 12px; margin-top: 14px; }
+.observer-hand { justify-content: flex-start; overflow-x: auto; }
+.observer-hand .hand-card { flex-basis: 60px; width: 60px; height: 88px; transform: none; }
+
+@media (max-width: 600px) {
+  .admin-row > span { overflow-wrap: anywhere; }
+  .admin-table { min-width: 440px; }
+  .admin-observed-hands { grid-template-columns: minmax(0, 1fr); }
+}

@@ -44,5 +44,9 @@ class PresenceRegistry:
                     connection["in_game"] = in_game
             return old_status
 
+    def connected_user_ids(self) -> set[int]:
+        with self.lock:
+            return set(self.connections)
+
 
 presence_registry = PresenceRegistry()

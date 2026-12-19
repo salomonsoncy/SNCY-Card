@@ -10,7 +10,9 @@
   <link rel="stylesheet" href="{% static 'cards/game.css' %}">
   <script src="{% static 'cards/game.js' %}" defer></script>
 </head>
-<body class="game-page" data-room="{{ room_code }}" data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}">
+<body class="game-page" data-room="{{ room_code }}" data-authenticated="{{ user.is_authenticated|yesno:'true,false' }}"
+  data-direct-accept-template="{% url 'direct_invite_accept' 'TOKEN' %}"
+  data-direct-decline-template="{% url 'direct_invite_decline' 'TOKEN' %}">
   <header class="game-header">
     <a class="brand-lockup" href="{% url 'home' %}"><img class="header-logo" src="{% static 'cards/logo-noki.png' %}" alt="NOKI"></a>
     <div class="game-header-actions">
@@ -77,6 +79,7 @@
     </form>
   </dialog>
   <div id="animation-layer" class="animation-layer" aria-hidden="true"></div>
+  {% if user.is_authenticated %}<form id="direct-invite-csrf" hidden>{% csrf_token %}</form>{% endif %}
   {% if user.is_authenticated %}<script src="{% static 'cards/presence.js' %}" defer></script>{% endif %}
 </body>
 </html>

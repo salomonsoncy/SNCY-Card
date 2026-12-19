@@ -51,6 +51,22 @@ class RoomManager:
         self.prepare_ai_turn(room)
         return room
 
+    def create_direct_game(
+        self, host_id: str, host_name: str, guest_id: str, guest_name: str
+    ) -> Room:
+        room = self.create(host_id, host_name)
+        self.join(room.code, guest_id, guest_name)
+        self.start(room, host_id)
+        return room
+
+    def has_active_game(self, player_id: str) -> bool:
+        return any(
+            room.game is not None
+            and not room.game.round_over
+            and any(player.id == player_id for player in room.players)
+            for room in self.rooms.values()
+        )
+
     def join(self, code: str, player_id: str, name: str) -> Room:
         room = self.rooms.get(code.upper())
         if room is None:
